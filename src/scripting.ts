@@ -1,25 +1,25 @@
-export const starterJavaScript = `// Добро пожаловать в MAVORA!
-// Объекты сцены будут доступны через API mavora.
+export const starterJavaScript = `// Добро пожаловать в GOLDBOX!
+// Объекты сцены будут доступны через API goldbox.
 
-mavora.log("Моя первая игра!");
+goldbox.log("Моя первая игра!");
 
-const cube = mavora.find("Cube");
+const cube = goldbox.find("Cube");
 if (cube) {
   cube.rotate(0, 0.02, 0);
 }
 `;
 
 export const starterTypeScript = `// TypeScript — JavaScript с проверкой типов.
-// API MAVORA будет иметь типизированные подсказки.
+// API GOLDBOX будет иметь типизированные подсказки.
 
-mavora.log("Привет, MAVORA!");
+goldbox.log("Привет, GOLDBOX!");
 
-const player = mavora.find("Cube");
+const player = goldbox.find("Cube");
 player?.setColor("#39d6a5");
 `;
 
-export const starterLua = `-- Скрипты на Lua в MAVORA
-print("Привет, MAVORA!")
+export const starterLua = `-- Скрипты на Lua в GOLDBOX
+print("Привет, GOLDBOX!")
 
 -- Пример игровой логики:
 -- local score = 0
