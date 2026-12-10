@@ -10,35 +10,46 @@ export const supabase: SupabaseClient | null =
       })
     : null;
 
-export function usernameEmail(username: string) {
-  // Supabase Auth uses email/password. We map usernames to an internal alias.
-  // Disable email confirmation in Supabase for this MVP.
-  const normalized = username.trim().toLowerCase();
-  return `${normalized}@users.mavora.app`;
-}
-
-export async function register(username: string, password: string) {
+export async function register(email: string, password: string) {
   if (!supabase) throw new Error("Сначала подключи Supabase в файле .env");
-  if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
-    throw new Error("Имя: 3–20 символов, только латиница, цифры и _");
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    throw new Error("Введи корректный адрес электронной почты");
   }
   if (password.length < 8) throw new Error("Пароль должен быть не короче 8 символов");
   const { data, error } = await supabase.auth.signUp({
-    email: usernameEmail(username),
+    email: normalizedEmail,
     password,
-    options: { data: { username: username.trim() } }
+    options: { emailRedirectTo: undefined }
   });
   if (error) throw error;
-  if (!data.session) {
-    throw new Error("Аккаунт создан. Если вход не выполнен автоматически, отключи Email confirmations в Supabase → Authentication → Providers → Email.");
-  }
+  return { ...data, email: normalizedEmail };
+}
+
+export async function verifySignupCode(email: string, token: string) {
+  if (!supabase) throw new Error("Сначала подключи Supabase в файле .env");
+  const { data, error } = await supabase.auth.verifyOtp({
+    email: email.trim().toLowerCase(),
+    token: token.trim(),
+    type: "signup"
+  });
+  if (error) throw error;
   return data;
 }
 
-export async function login(username: string, password: string) {
+export async function resendSignupCode(email: string) {
+  if (!supabase) throw new Error("Сначала подключи Supabase в файле .env");
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: email.trim().toLowerCase()
+  });
+  if (error) throw error;
+}
+
+export async function login(email: string, password: string) {
   if (!supabase) throw new Error("Сначала подключи Supabase в файле .env");
   const { data, error } = await supabase.auth.signInWithPassword({
-    email: usernameEmail(username),
+    email: email.trim().toLowerCase(),
     password
   });
   if (error) throw error;
