@@ -21,6 +21,7 @@ Blockly.Blocks["goldbox_rotate"] = { init() { this.appendValueInput("DEG").setCh
 Blockly.Blocks["goldbox_set_color"] = { init() { this.appendDummyInput().appendField("Установить цвет объекта: золото"); this.setPreviousStatement(true); this.setNextStatement(true); this.setColour("#777777"); } };
 
 const goldboxBlocklyTheme = Blockly.Theme.defineTheme("goldbox-dark", {
+  name: "goldbox-dark",
   base: Blockly.Themes.Classic,
   categoryStyles: {
     goldbox_event_category: { colour: "#777777" },
