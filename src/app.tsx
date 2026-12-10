@@ -20,6 +20,41 @@ Blockly.Blocks["goldbox_move"] = { init() { this.appendDummyInput().appendField(
 Blockly.Blocks["goldbox_rotate"] = { init() { this.appendValueInput("DEG").setCheck("Number").appendField("Повернуть объект на"); this.appendDummyInput().appendField("градусов"); this.setPreviousStatement(true); this.setNextStatement(true); this.setColour("#777777"); } };
 Blockly.Blocks["goldbox_set_color"] = { init() { this.appendDummyInput().appendField("Установить цвет объекта: золото"); this.setPreviousStatement(true); this.setNextStatement(true); this.setColour("#777777"); } };
 
+const goldboxBlocklyTheme = Blockly.Theme.defineTheme("goldbox-dark", {
+  base: Blockly.Themes.Classic,
+  categoryStyles: {
+    goldbox_event_category: { colour: "#777777" },
+    goldbox_action_category: { colour: "#929292" },
+    logic_category: { colour: "#858585" },
+    math_category: { colour: "#a0a0a0" },
+    text_category: { colour: "#8b8b8b" },
+    loop_category: { colour: "#777777" },
+    variable_category: { colour: "#929292" },
+    procedure_category: { colour: "#777777" }
+  },
+  blockStyles: {
+    logic_blocks: { colourPrimary: "#858585", colourSecondary: "#777777", colourTertiary: "#666666" },
+    math_blocks: { colourPrimary: "#929292", colourSecondary: "#818181", colourTertiary: "#707070" },
+    text_blocks: { colourPrimary: "#858585", colourSecondary: "#777777", colourTertiary: "#666666" },
+    loop_blocks: { colourPrimary: "#777777", colourSecondary: "#696969", colourTertiary: "#5b5b5b" },
+    variable_blocks: { colourPrimary: "#929292", colourSecondary: "#818181", colourTertiary: "#707070" },
+    procedure_blocks: { colourPrimary: "#777777", colourSecondary: "#696969", colourTertiary: "#5b5b5b" }
+  },
+  componentStyles: {
+    workspaceBackgroundColour: "#15191f",
+    toolboxBackgroundColour: "#191e26",
+    toolboxForegroundColour: "#d8dce3",
+    flyoutBackgroundColour: "#202630",
+    flyoutForegroundColour: "#e2e5eb",
+    flyoutOpacity: 1,
+    scrollbarColour: "#59616e",
+    scrollbarOpacity: 0.55,
+    insertionMarkerColour: "#c5c9d0",
+    insertionMarkerOpacity: 0.25,
+    cursorColour: "#e0e3e8"
+  }
+});
+
 const uid = () => crypto.randomUUID();
 const snippets: Record<Exclude<Language, "blocks">, string> = {
   javascript: starterJavaScript,
@@ -136,15 +171,17 @@ export default function App() {
   useEffect(() => {
     if (language !== "blocks" || !showCode || tab !== "studio" || !blocksHostRef.current) return;
     const workspace = Blockly.inject(blocksHostRef.current, {
+      theme: goldboxBlocklyTheme,
       toolbox: { kind: "categoryToolbox", contents: [
-        { kind: "category", name: "События", colour: "#B58B3C", contents: [{ kind: "block", type: "goldbox_on_start" }] },
-        { kind: "category", name: "Действия", colour: "#777777", contents: [{ kind: "block", type: "goldbox_move" }, { kind: "block", type: "goldbox_rotate" }, { kind: "block", type: "goldbox_set_color" }, { kind: "block", type: "text_print" }] },
+        { kind: "category", name: "События", categorystyle: "goldbox_event_category", contents: [{ kind: "block", type: "goldbox_on_start" }] },
+        { kind: "category", name: "Действия", categorystyle: "goldbox_action_category", contents: [{ kind: "block", type: "goldbox_move" }, { kind: "block", type: "goldbox_rotate" }, { kind: "block", type: "goldbox_set_color" }, { kind: "block", type: "text_print" }] },
         { kind: "category", name: "Логика", categorystyle: "logic_category", contents: [{ kind: "block", type: "controls_if" }, { kind: "block", type: "logic_compare" }, { kind: "block", type: "logic_boolean" }] },
         { kind: "category", name: "Числа и текст", categorystyle: "math_category", contents: [{ kind: "block", type: "math_number" }, { kind: "block", type: "text" }] }
       ] },
-      grid: { spacing: 24, length: 3, colour: "#444444", snap: true },
-      zoom: { controls: true, wheel: true, startScale: 0.9, maxScale: 1.4, minScale: 0.5 },
-      trashcan: true
+      grid: { spacing: 24, length: 3, colour: "#3b424d", snap: true },
+      zoom: { controls: true, wheel: true, startScale: 1, maxScale: 1.5, minScale: 0.6 },
+      trashcan: true,
+      move: { scrollbars: true, drag: true, wheel: true }
     });
     return () => workspace.dispose();
   }, [language, showCode, tab]);
@@ -227,7 +264,7 @@ export default function App() {
       <div className="brand"><div className="brand-mark"><Box size={18}/></div><span>GOLDBOX</span><i>STUDIO</i></div>
       <div className="topbar-center"><span className="saved-dot"/>{project.title}<ChevronDown size={14}/></div>
       <div className="top-actions">
-        <button className="secondary-btn" onClick={doSave}><Save size={15}/> Сохранить</button>
+        {tab === "studio" && <button className="secondary-btn" onClick={doSave}><Save size={15}/> Сохранить</button>}
         {tab === "studio" && <button className="primary-btn" onClick={doPublish}><Upload size={15}/> Опубликовать</button>}
         {user ? <button className="user-pill" onClick={signOut}><User size={15}/>{user.user_metadata?.username || "Аккаунт"}<LogOut size={13}/></button> : <button className="user-pill" onClick={() => setShowAuth(true)}><User size={15}/> Войти</button>}
       </div>
