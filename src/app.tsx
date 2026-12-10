@@ -205,8 +205,7 @@ export default function App() {
             <div className="panel-heading properties-heading"><span><Settings2 size={14}/> СВОЙСТВА</span></div>
             {selectedObject ? <div className="properties">
               <label>Имя<input value={selectedObject.name} onChange={e => updateSelected({ name: e.target.value })}/></label>
-              <label>Форма<select value={selectedObject.type} onChange={e => updateSelected({ type: e.target.value as SceneObject["type"] })}><option value="box">Куб</option><option value="sphere">Сфера</option><option value="cylinder">Цилиндр</option><option value="cone">Конус</option><option value="torus">Тор</option></select></label>
-              <label>Форма<select value={selectedObject.type} onChange={e => updateSelected({ type: e.target.value as SceneObject["type"] })}><option value="box">Куб</option><option value="sphere">Сфера</option><option value="cylinder">Цилиндр</option><option value="cone">Конус</option><option value="torus">Тор</option></select></label>
+              {selectedObject.type !== "floor" && <label>Форма<select value={selectedObject.type} onChange={e => updateSelected({ type: e.target.value as SceneObject["type"] })}><option value="box">Куб</option><option value="sphere">Сфера</option><option value="cylinder">Цилиндр</option><option value="cone">Конус</option><option value="torus">Тор</option></select></label>}
               <label>Цвет<input type="color" value={selectedObject.color} onChange={e => updateSelected({ color: e.target.value })}/></label>
               <div className="prop-caption">ПОЗИЦИЯ</div>
               {(["X","Y","Z"] as const).map((axis, i) => <label className="axis-input" key={axis}><span>{axis}</span><input type="number" step="0.1" value={selectedObject.position[i]} onChange={e => {
