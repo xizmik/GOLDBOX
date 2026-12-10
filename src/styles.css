@@ -86,3 +86,32 @@
 .blocklyDropDownDiv .goog-menuitem-highlight,.blocklyWidgetDiv .goog-menuitem-highlight{background:#343b46!important}
 .blocklyTooltipDiv{background:#202630!important;color:#e6e9ef!important;border:1px solid #424b58!important;border-radius:6px!important;box-shadow:0 8px 22px #0008!important}
 @media(max-width:620px){.blockly-host{height:320px}}
+
+
+/* Blockly polish: dark flyouts and dropdowns live outside the editor host. */
+.blocklyFlyoutBackground{fill:#1b222d!important;fill-opacity:1!important;stroke:#343e4c!important;stroke-width:1px!important;rx:10px}
+.blocklyFlyout .blocklyText{fill:#f2f4f7!important;font:600 12px 'DM Sans',Arial,sans-serif!important}
+.blocklyFlyout .blocklyPath{stroke:#111720!important;stroke-width:1px!important}
+.blocklyFlyout .blocklyBlockBackground{filter:drop-shadow(0 3px 5px #0005)}
+.blocklyDropDownDiv,.blocklyWidgetDiv{z-index:1000!important}
+.blocklyDropDownDiv{background:#1b222d!important;border:1px solid #414c5c!important;border-radius:10px!important;box-shadow:0 14px 36px #000b!important;color:#edf0f5!important;overflow:hidden}
+.blocklyDropDownContent{max-height:320px!important}
+.blocklyDropDownDiv .blocklyDropdownMenu,.blocklyDropDownDiv .goog-menu,.blocklyWidgetDiv .goog-menu{background:#1b222d!important;color:#edf0f5!important}
+.blocklyDropDownDiv .blocklyMenuItem,.blocklyDropDownDiv .goog-menuitem,.blocklyWidgetDiv .goog-menuitem{color:#edf0f5!important}
+.blocklyDropDownDiv .blocklyMenuItem:hover,.blocklyDropDownDiv .blocklyMenuItemSelected,.blocklyDropDownDiv .goog-menuitem-highlight,.blocklyWidgetDiv .goog-menuitem-highlight{background:#303a49!important}
+.blocklyDropDownDiv .blocklyDropdownMenu{border:1px solid #414c5c!important;border-radius:8px!important;box-shadow:0 10px 28px #0008!important}
+.blocklyWidgetDiv .goog-palette{background:#1b222d!important;border:1px solid #414c5c!important;border-radius:10px!important;box-shadow:0 14px 36px #000b!important;padding:8px!important}
+.blocklyWidgetDiv .goog-palette-cell .goog-palette-cell-hover{outline:2px solid #d5b56b!important}
+.properties .custom-color input[type=color]{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;padding:0!important;border:0!important;opacity:0!important;cursor:pointer!important}
+.properties .custom-color{width:28px;height:28px;border-radius:9px;background:#202630;transition:background .15s,border-color .15s,transform .15s}
+.properties .custom-color:hover{background:#303a49;border-color:#d5b56b;transform:translateY(-1px)}
+.blockly-host{height:390px;background:#131820;border-top:1px solid #303947;overflow:hidden;border-radius:0 0 10px 10px}
+.blockly-host .blocklySvg{background:#131820!important}
+.blockly-host .blocklyMainBackground{fill:#131820!important;stroke:#303947!important}
+.blockly-host .blocklyToolboxDiv{width:168px!important;background:#171e28!important;border-right:1px solid #303947!important;padding:12px 8px!important}
+.blockly-host .blocklyTreeRow{height:40px!important;line-height:40px!important;margin:4px 3px!important;padding:0 12px!important;border-radius:9px!important;transition:background .15s,color .15s}
+.blockly-host .blocklyTreeRow:hover{background:#27313e!important}
+.blockly-host .blocklyTreeSelected,.blockly-host .blocklyTreeSelected>.blocklyTreeRow{background:#353124!important}
+.blockly-host .blocklyTreeLabel{font:600 12px 'DM Sans',Arial,sans-serif!important;color:#dce2eb!important}
+.blockly-host .blocklyScrollbarHandle{fill:#596779!important}
+@media(max-width:620px){.blockly-host{height:340px}.blockly-host .blocklyToolboxDiv{width:136px!important}}
