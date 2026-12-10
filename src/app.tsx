@@ -87,12 +87,12 @@ function AuthModal({ onClose, onAuth }: { onClose: () => void; onAuth: (user: an
       <h2>{needsVerification ? "Подтверди почту" : mode === "register" ? "Создать аккаунт" : "С возвращением"}</h2>
       <p>{needsVerification ? `Мы отправили код на ${email}` : "Твой мир начинается здесь."}</p>
       {needsVerification ? <>
-        <label>Код из письма<input value={code} onChange={e => setCode(e.target.value.replace(/\\D/g, "").slice(0, 8))} placeholder="Введи код подтверждения" inputMode="numeric" autoComplete="one-time-code" required/></label>
+        <label>Код из письма<input value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 8))} placeholder="Введи код подтверждения" inputMode="numeric" autoComplete="one-time-code" required/></label>
         <button className="primary-btn full" disabled={busy || code.length < 6}>{busy ? "Проверяем..." : "Подтвердить почту"}</button>
         <button type="button" className="text-btn" disabled={busy} onClick={resendCode}>Отправить код ещё раз</button>
       </> : <>
         <label>Электронная почта<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" autoComplete="email" required/></label>
-        {mode === "register" && <div className="email-domains"><span>Быстрый выбор домена</span><div>{["gmail.com","outlook.com","hotmail.com","icloud.com","yahoo.com"].map(domain => <button type="button" key={domain} onClick={() => chooseDomain(domain)}>@{domain}</button>)}</div></div>}
+        {mode === "register" && <div className="email-domains"><span>Быстрый выбор домена</span><div>{["gmail.com","outlook.com","hotmail.com","icloud.com","yahoo.com"].map(domain => <button type="button" key={domain} disabled={!email.trim()} onClick={() => chooseDomain(domain)}>@{domain}</button>)}</div></div>}
         <label>Пароль<input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Минимум 8 символов" autoComplete={mode === "register" ? "new-password" : "current-password"} required/></label>
         <button className="primary-btn full" disabled={busy}>{busy ? "Подожди..." : mode === "register" ? "Зарегистрироваться" : "Войти"}</button>
         <button type="button" className="text-btn" onClick={() => { setMode(mode === "register" ? "login" : "register"); setError(""); setNotice(""); }}>
