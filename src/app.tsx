@@ -7,12 +7,17 @@ import { login, publishProject, register, saveProject, supabase } from "./backen
 import {
   Box, Code2, Blocks, Play, Square, Save, Upload, Package, Compass, BookOpen,
   Plus, Search, User, ChevronDown, Layers3, Settings2, MousePointer2, Cuboid,
-  Sparkles, LogOut, X, Check, Globe2
+  LogOut, X, Check, Globe2, Move, RotateCw, Maximize2
 } from "lucide-react";
 
 type Tab = "studio" | "discover" | "learn" | "assets";
 type Language = "javascript" | "typescript" | "lua" | "blocks";
 type Project = { id: string; title: string; objects: SceneObject[] };
+
+Blockly.Blocks["goldbox_on_start"] = { init() { this.appendDummyInput().appendField("Когда игра запущена"); this.setNextStatement(true); this.setColour("#B58B3C"); } };
+Blockly.Blocks["goldbox_move"] = { init() { this.appendDummyInput().appendField("Переместить объект на"); this.appendValueInput("X").setCheck("Number").appendField("X"); this.appendValueInput("Y").setCheck("Number").appendField("Y"); this.appendValueInput("Z").setCheck("Number").appendField("Z"); this.setPreviousStatement(true); this.setNextStatement(true); this.setColour("#777777"); } };
+Blockly.Blocks["goldbox_rotate"] = { init() { this.appendValueInput("DEG").setCheck("Number").appendField("Повернуть объект на"); this.appendDummyInput().appendField("градусов"); this.setPreviousStatement(true); this.setNextStatement(true); this.setColour("#777777"); } };
+Blockly.Blocks["goldbox_set_color"] = { init() { this.appendDummyInput().appendField("Установить цвет объекта").appendField(new Blockly.FieldColour("#B58B3C"), "COLOR"); this.setPreviousStatement(true); this.setNextStatement(true); this.setColour("#777777"); } };
 
 const uid = () => crypto.randomUUID();
 const snippets: Record<Exclude<Language, "blocks">, string> = {
@@ -38,10 +43,10 @@ function AuthModal({ onClose, onAuth }: { onClose: () => void; onAuth: (user: an
   return <div className="modal-backdrop" onMouseDown={onClose}>
     <form className="auth-modal" onSubmit={submit} onMouseDown={e => e.stopPropagation()}>
       <button type="button" className="icon-btn close-modal" onClick={onClose}><X size={18}/></button>
-      <div className="brand-mark large"><Sparkles size={22}/></div>
+      <div className="brand-mark large"><Box size={22}/></div>
       <h2>{mode === "register" ? "Создать аккаунт" : "С возвращением"}</h2>
       <p>Твой мир начинается здесь.</p>
-      <label>Имя пользователя<input value={username} onChange={e => setUsername(e.target.value)} placeholder="например, mavora_creator" autoComplete="username"/></label>
+      <label>Имя пользователя<input value={username} onChange={e => setUsername(e.target.value)} placeholder="например, goldbox_creator" autoComplete="username"/></label>
       <label>Пароль<input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Минимум 8 символов" autoComplete={mode === "register" ? "new-password" : "current-password"}/></label>
       {error && <div className="error">{error}</div>}
       <button className="primary-btn full" disabled={busy}>{busy ? "Подожди..." : mode === "register" ? "Зарегистрироваться" : "Войти"}</button>
@@ -65,7 +70,7 @@ export default function App() {
   const [running, setRunning] = useState(false);
   const [toast, setToast] = useState("");
   const [assetSearch, setAssetSearch] = useState("");
-  const [showCode, setShowCode] = useState(true);
+  const [showCode, setShowCode] = useState(true);\n  const [transformMode, setTransformMode] = useState<"translate" | "rotate" | "scale">("translate");\n  const blocksHostRef = useRef<HTMLDivElement>(null);
   const [published, setPublished] = useState(false);
   const viewportRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<ReturnType<typeof createScene> | null>(null);
@@ -73,9 +78,9 @@ export default function App() {
   useEffect(() => {
     if (!viewportRef.current) return;
     sceneRef.current?.dispose();
-    sceneRef.current = createScene(viewportRef.current, objects);
+    sceneRef.current = createScene(viewportRef.current, objects, selected, transformMode, setSelected, (id, patch) => setObjects(prev => prev.map(o => o.id === id ? { ...o, ...patch } : o)));
     return () => sceneRef.current?.dispose();
-  }, [objects, tab]);
+  }, [objects, tab, selected, transformMode]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -94,7 +99,7 @@ export default function App() {
 
   const selectedObject = useMemo(() => objects.find(o => o.id === selected), [objects, selected]);
   function notify(message: string) { setToast(message); window.setTimeout(() => setToast(""), 2600); }
-  function addObject(type: "box" | "sphere") {
+  function addObject(type: "box" | "sphere" | "cylinder" | "cone" | "torus") {
     const id = uid();
     const item: SceneObject = {
       id, type, name: type === "box" ? `Cube ${objects.filter(o => o.type === "box").length}` : `Sphere ${objects.filter(o => o.type === "sphere").length + 1}`,
@@ -129,7 +134,7 @@ export default function App() {
 
   return <div className="app-shell">
     <header className="topbar">
-      <div className="brand"><div className="brand-mark"><Sparkles size={17}/></div><span>MAVORA</span><i>STUDIO</i></div>
+      <div className="brand"><div className="brand-mark"><Box size={18}/></div><span>GOLDBOX</span><i>STUDIO</i></div>
       <div className="topbar-center"><span className="saved-dot"/>{project.title}<ChevronDown size={14}/></div>
       <div className="top-actions">
         <button className="secondary-btn" onClick={doSave}><Save size={15}/> Сохранить</button>
@@ -150,9 +155,9 @@ export default function App() {
       {tab === "studio" ? <main className="studio">
         <div className="studio-toolbar">
           <div className="toolbar-group">
-            <button className="tool-btn selected-tool"><MousePointer2 size={15}/> Выбор</button>
+            <button className={transformMode === "translate" ? "tool-btn selected-tool" : "tool-btn"} onClick={() => setTransformMode("translate")}><Move size={15}/> Двигать</button>\n            <button className={transformMode === "rotate" ? "tool-btn selected-tool" : "tool-btn"} onClick={() => setTransformMode("rotate")}><RotateCw size={15}/> Вращать</button>\n            <button className={transformMode === "scale" ? "tool-btn selected-tool" : "tool-btn"} onClick={() => setTransformMode("scale")}><Maximize2 size={15}/> Размер</button>
             <button className="tool-btn" onClick={() => addObject("box")}><Plus size={15}/> Куб</button>
-            <button className="tool-btn" onClick={() => addObject("sphere")}><Plus size={15}/> Сфера</button>
+            <button className="tool-btn" onClick={() => addObject("sphere")}><Plus size={15}/> Сфера</button>\n            <button className="tool-btn" onClick={() => addObject("cylinder")}><Plus size={15}/> Цилиндр</button>\n            <button className="tool-btn" onClick={() => addObject("cone")}><Plus size={15}/> Конус</button>\n            <button className="tool-btn" onClick={() => addObject("torus")}><Plus size={15}/> Тор</button>
             <button className="tool-btn" onClick={() => notify("Импорт моделей добавим вместе с Asset Store")}><Package size={15}/> Импорт</button>
           </div>
           <div className="toolbar-group">
@@ -164,7 +169,7 @@ export default function App() {
           <section className="viewport-panel">
             <div className="panel-heading"><span><Globe2 size={14}/> СЦЕНА</span><span className="live-label">3D VIEWPORT</span></div>
             <div className="viewport" ref={viewportRef}>
-              <div className="viewport-hint">Перетаскивание объектов и управление камерой — следующий этап</div>
+              <div className="viewport-hint">Выбери объект · Перетаскивай оси · Колесо — масштаб камеры</div>
               <div className="axis-label">X&nbsp; Y&nbsp; Z</div>
             </div>
             <div className="viewport-footer"><span><span className="green-dot"/> Автосохранение включено</span><span>{objects.length} объекта</span></div>
@@ -177,11 +182,15 @@ export default function App() {
             <div className="panel-heading properties-heading"><span><Settings2 size={14}/> СВОЙСТВА</span></div>
             {selectedObject ? <div className="properties">
               <label>Имя<input value={selectedObject.name} onChange={e => updateSelected({ name: e.target.value })}/></label>
-              <label>Цвет<input type="color" value={selectedObject.color} onChange={e => updateSelected({ color: e.target.value })}/></label>
+              <label>Форма<select value={selectedObject.type} onChange={e => updateSelected({ type: e.target.value as SceneObject["type"] })}><option value="box">Куб</option><option value="sphere">Сфера</option><option value="cylinder">Цилиндр</option><option value="cone">Конус</option><option value="torus">Тор</option></select></label>\n              <label>Цвет<input type="color" value={selectedObject.color} onChange={e => updateSelected({ color: e.target.value })}/></label>
               <div className="prop-caption">ПОЗИЦИЯ</div>
               {(["X","Y","Z"] as const).map((axis, i) => <label className="axis-input" key={axis}><span>{axis}</span><input type="number" step="0.1" value={selectedObject.position[i]} onChange={e => {
                 const pos = [...selectedObject.position] as [number,number,number]; pos[i] = Number(e.target.value); updateSelected({ position: pos });
               }}/></label>)}
+              <div className="prop-caption">МАСШТАБ</div>
+              {(["X","Y","Z"] as const).map((axis, i) => <label className="axis-input" key={"s"+axis}><span>{axis}</span><input type="number" min="0.1" step="0.1" value={selectedObject.scale[i]} onChange={e => { const v=[...selectedObject.scale] as [number,number,number]; v[i]=Math.max(0.1,Number(e.target.value)); updateSelected({scale:v}); }}/></label>)}
+              <div className="prop-caption">ВРАЩЕНИЕ (РАДИАНЫ)</div>
+              {(["X","Y","Z"] as const).map((axis, i) => <label className="axis-input" key={"r"+axis}><span>{axis}</span><input type="number" step="0.1" value={selectedObject.rotation[i]} onChange={e => { const v=[...selectedObject.rotation] as [number,number,number]; v[i]=Number(e.target.value); updateSelected({rotation:v}); }}/></label>)}
               {selectedObject.type !== "floor" && <button className="danger-btn" onClick={() => { setObjects(prev => prev.filter(o => o.id !== selected)); setSelected("floor"); }}>Удалить объект</button>}
             </div> : <p className="empty-note">Выбери объект в иерархии.</p>}
           </aside>
@@ -201,13 +210,13 @@ export default function App() {
           </div> : <Editor height="220px" language={language === "javascript" ? "javascript" : language === "typescript" ? "typescript" : "lua"} theme="vs-dark" value={code} onChange={v => setCode(v || "")} options={{ minimap: { enabled: false }, fontSize: 13, padding: { top: 14 }, scrollBeyondLastLine: false, automaticLayout: true }} />}
         </section>}
       </main> : tab === "assets" ? <main className="content-page">
-        <div className="page-title"><div><span className="eyebrow">MAVORA MARKETPLACE</span><h1>Магазин ассетов</h1><p>Готовые модели для твоих миров.</p></div></div>
+        <div className="page-title"><div><span className="eyebrow">GOLDBOX ASSET LIBRARY</span><h1>Магазин ассетов</h1><p>Готовые модели для твоих миров.</p></div></div>
         <div className="search-box"><Search size={17}/><input value={assetSearch} onChange={e => setAssetSearch(e.target.value)} placeholder="Поиск моделей..."/></div>
         <div className="asset-grid">
           {["Куб","Сфера","Платформа","Кристалл","Стол","Дерево"].filter(n => n.toLowerCase().includes(assetSearch.toLowerCase())).map((name,i) => <div className="asset-card" key={name}><div className={`asset-preview asset-${i}`}><Box size={35}/></div><b>{name}</b><span>Базовый ассет · Бесплатно</span><button className="secondary-btn full" onClick={() => { addObject(i === 1 ? "sphere" : "box"); setTab("studio"); }}>Добавить в сцену</button></div>)}
         </div>
       </main> : tab === "discover" ? <main className="content-page">
-        <div className="page-title"><div><span className="eyebrow">COMMUNITY</span><h1>Открывай игры</h1><p>Игры, созданные сообществом MAVORA.</p></div></div>
+        <div className="page-title"><div><span className="eyebrow">COMMUNITY</span><h1>Открывай игры</h1><p>Игры, созданные сообществом GOLDBOX.</p></div></div>
         <div className="empty-state"><div className="empty-icon"><Globe2 size={30}/></div><h2>Первые миры скоро появятся</h2><p>Создай свою игру и опубликуй её — она появится здесь.</p><button className="primary-btn" onClick={() => setTab("studio")}>Создать первую игру</button></div>
       </main> : <main className="content-page">
         <div className="page-title"><div><span className="eyebrow">LEARN BY CREATING</span><h1>Обучение</h1><p>Осваивай программирование через создание настоящих проектов.</p></div></div>
