@@ -70,7 +70,9 @@ export default function App() {
   const [running, setRunning] = useState(false);
   const [toast, setToast] = useState("");
   const [assetSearch, setAssetSearch] = useState("");
-  const [showCode, setShowCode] = useState(true);\n  const [transformMode, setTransformMode] = useState<"translate" | "rotate" | "scale">("translate");\n  const blocksHostRef = useRef<HTMLDivElement>(null);
+  const [showCode, setShowCode] = useState(true);
+  const [transformMode, setTransformMode] = useState<"translate" | "rotate" | "scale">("translate");
+  const blocksHostRef = useRef<HTMLDivElement>(null);
   const [published, setPublished] = useState(false);
   const viewportRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<ReturnType<typeof createScene> | null>(null);
@@ -81,6 +83,22 @@ export default function App() {
     sceneRef.current = createScene(viewportRef.current, objects, selected, transformMode, setSelected, (id, patch) => setObjects(prev => prev.map(o => o.id === id ? { ...o, ...patch } : o)));
     return () => sceneRef.current?.dispose();
   }, [objects, tab, selected, transformMode]);
+
+  useEffect(() => {
+    if (language !== "blocks" || !showCode || tab !== "studio" || !blocksHostRef.current) return;
+    const workspace = Blockly.inject(blocksHostRef.current, {
+      toolbox: { kind: "categoryToolbox", contents: [
+        { kind: "category", name: "События", colour: "#B58B3C", contents: [{ kind: "block", type: "goldbox_on_start" }] },
+        { kind: "category", name: "Действия", colour: "#777777", contents: [{ kind: "block", type: "goldbox_move" }, { kind: "block", type: "goldbox_rotate" }, { kind: "block", type: "goldbox_set_color" }, { kind: "block", type: "text_print" }] },
+        { kind: "category", name: "Логика", categorystyle: "logic_category", contents: [{ kind: "block", type: "controls_if" }, { kind: "block", type: "logic_compare" }, { kind: "block", type: "logic_boolean" }] },
+        { kind: "category", name: "Числа и текст", categorystyle: "math_category", contents: [{ kind: "block", type: "math_number" }, { kind: "block", type: "text" }] }
+      ] },
+      grid: { spacing: 24, length: 3, colour: "#444444", snap: true },
+      zoom: { controls: true, wheel: true, startScale: 0.9, maxScale: 1.4, minScale: 0.5 },
+      trashcan: true
+    });
+    return () => workspace.dispose();
+  }, [language, showCode, tab]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -102,9 +120,9 @@ export default function App() {
   function addObject(type: "box" | "sphere" | "cylinder" | "cone" | "torus") {
     const id = uid();
     const item: SceneObject = {
-      id, type, name: type === "box" ? `Cube ${objects.filter(o => o.type === "box").length}` : `Sphere ${objects.filter(o => o.type === "sphere").length + 1}`,
-      position: [Math.random() * 2 - 1, 0.5, Math.random() * 2 - 1],
-      color: type === "box" ? "#8b7cff" : "#39d6a5"
+      id, type, name: `${type[0].toUpperCase() + type.slice(1)} ${objects.length}`,
+      position: [Math.random() * 2 - 1, 0.5, Math.random() * 2 - 1], rotation: [0, 0, 0], scale: [1, 1, 1],
+      color: type === "box" ? "#b58b3c" : "#858585"
     };
     setObjects(prev => [...prev, item]); setSelected(id);
   }
@@ -155,9 +173,14 @@ export default function App() {
       {tab === "studio" ? <main className="studio">
         <div className="studio-toolbar">
           <div className="toolbar-group">
-            <button className={transformMode === "translate" ? "tool-btn selected-tool" : "tool-btn"} onClick={() => setTransformMode("translate")}><Move size={15}/> Двигать</button>\n            <button className={transformMode === "rotate" ? "tool-btn selected-tool" : "tool-btn"} onClick={() => setTransformMode("rotate")}><RotateCw size={15}/> Вращать</button>\n            <button className={transformMode === "scale" ? "tool-btn selected-tool" : "tool-btn"} onClick={() => setTransformMode("scale")}><Maximize2 size={15}/> Размер</button>
+            <button className={transformMode === "translate" ? "tool-btn selected-tool" : "tool-btn"} onClick={() => setTransformMode("translate")}><Move size={15}/> Двигать</button>
+            <button className={transformMode === "rotate" ? "tool-btn selected-tool" : "tool-btn"} onClick={() => setTransformMode("rotate")}><RotateCw size={15}/> Вращать</button>
+            <button className={transformMode === "scale" ? "tool-btn selected-tool" : "tool-btn"} onClick={() => setTransformMode("scale")}><Maximize2 size={15}/> Размер</button>
             <button className="tool-btn" onClick={() => addObject("box")}><Plus size={15}/> Куб</button>
-            <button className="tool-btn" onClick={() => addObject("sphere")}><Plus size={15}/> Сфера</button>\n            <button className="tool-btn" onClick={() => addObject("cylinder")}><Plus size={15}/> Цилиндр</button>\n            <button className="tool-btn" onClick={() => addObject("cone")}><Plus size={15}/> Конус</button>\n            <button className="tool-btn" onClick={() => addObject("torus")}><Plus size={15}/> Тор</button>
+            <button className="tool-btn" onClick={() => addObject("sphere")}><Plus size={15}/> Сфера</button>
+            <button className="tool-btn" onClick={() => addObject("cylinder")}><Plus size={15}/> Цилиндр</button>
+            <button className="tool-btn" onClick={() => addObject("cone")}><Plus size={15}/> Конус</button>
+            <button className="tool-btn" onClick={() => addObject("torus")}><Plus size={15}/> Тор</button>
             <button className="tool-btn" onClick={() => notify("Импорт моделей добавим вместе с Asset Store")}><Package size={15}/> Импорт</button>
           </div>
           <div className="toolbar-group">
@@ -182,11 +205,17 @@ export default function App() {
             <div className="panel-heading properties-heading"><span><Settings2 size={14}/> СВОЙСТВА</span></div>
             {selectedObject ? <div className="properties">
               <label>Имя<input value={selectedObject.name} onChange={e => updateSelected({ name: e.target.value })}/></label>
-              <label>Форма<select value={selectedObject.type} onChange={e => updateSelected({ type: e.target.value as SceneObject["type"] })}><option value="box">Куб</option><option value="sphere">Сфера</option><option value="cylinder">Цилиндр</option><option value="cone">Конус</option><option value="torus">Тор</option></select></label>\n              <label>Цвет<input type="color" value={selectedObject.color} onChange={e => updateSelected({ color: e.target.value })}/></label>
+              <label>Форма<select value={selectedObject.type} onChange={e => updateSelected({ type: e.target.value as SceneObject["type"] })}><option value="box">Куб</option><option value="sphere">Сфера</option><option value="cylinder">Цилиндр</option><option value="cone">Конус</option><option value="torus">Тор</option></select></label>
+              <label>Форма<select value={selectedObject.type} onChange={e => updateSelected({ type: e.target.value as SceneObject["type"] })}><option value="box">Куб</option><option value="sphere">Сфера</option><option value="cylinder">Цилиндр</option><option value="cone">Конус</option><option value="torus">Тор</option></select></label>
+              <label>Цвет<input type="color" value={selectedObject.color} onChange={e => updateSelected({ color: e.target.value })}/></label>
               <div className="prop-caption">ПОЗИЦИЯ</div>
               {(["X","Y","Z"] as const).map((axis, i) => <label className="axis-input" key={axis}><span>{axis}</span><input type="number" step="0.1" value={selectedObject.position[i]} onChange={e => {
                 const pos = [...selectedObject.position] as [number,number,number]; pos[i] = Number(e.target.value); updateSelected({ position: pos });
               }}/></label>)}
+              <div className="prop-caption">МАСШТАБ</div>
+              {(["X","Y","Z"] as const).map((axis, i) => <label className="axis-input" key={"s"+axis}><span>{axis}</span><input type="number" min="0.1" step="0.1" value={selectedObject.scale[i]} onChange={e => { const v=[...selectedObject.scale] as [number,number,number]; v[i]=Math.max(0.1,Number(e.target.value)); updateSelected({scale:v}); }}/></label>)}
+              <div className="prop-caption">ВРАЩЕНИЕ (РАДИАНЫ)</div>
+              {(["X","Y","Z"] as const).map((axis, i) => <label className="axis-input" key={"r"+axis}><span>{axis}</span><input type="number" step="0.1" value={selectedObject.rotation[i]} onChange={e => { const v=[...selectedObject.rotation] as [number,number,number]; v[i]=Number(e.target.value); updateSelected({rotation:v}); }}/></label>)}
               <div className="prop-caption">МАСШТАБ</div>
               {(["X","Y","Z"] as const).map((axis, i) => <label className="axis-input" key={"s"+axis}><span>{axis}</span><input type="number" min="0.1" step="0.1" value={selectedObject.scale[i]} onChange={e => { const v=[...selectedObject.scale] as [number,number,number]; v[i]=Math.max(0.1,Number(e.target.value)); updateSelected({scale:v}); }}/></label>)}
               <div className="prop-caption">ВРАЩЕНИЕ (РАДИАНЫ)</div>
