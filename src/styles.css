@@ -13,3 +13,44 @@
 .run-btn{background:#2d281d;color:#e0c47d;border-color:#68552f}
 .eyebrow{color:#c7a65e}
 @media(max-width:620px){.blockly-host{height:230px}}
+
+
+/* Refined object color picker */
+.color-property{display:flex;flex-direction:column;gap:9px;margin:3px 0 8px}
+.color-property>span{font-size:9px;letter-spacing:1px;color:#8992a2}
+.color-palette{display:grid;grid-template-columns:repeat(5,28px);gap:8px;align-items:center}
+.color-swatch{width:26px;height:26px;border-radius:8px;border:2px solid #353b45;box-shadow:inset 0 0 0 1px #ffffff18;cursor:pointer;transition:transform .15s,border-color .15s}
+.color-swatch:hover{transform:translateY(-2px);border-color:#aab0bb}
+.color-swatch.active{border-color:#e0c47d;outline:2px solid #b58b3c55;outline-offset:2px}
+.custom-color{width:26px;height:26px;border:1px dashed #697386;border-radius:8px;display:grid;place-items:center;position:relative;color:#d7dce5;font-size:18px;cursor:pointer;overflow:hidden}
+.custom-color input{position:absolute;inset:-5px;width:36px;height:36px;opacity:0;cursor:pointer}
+.color-hex{font-size:9px;color:#687386;font-family:monospace}
+.lesson-card{width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;transition:border-color .18s,transform .18s}
+.lesson-card:hover{border-color:#806b43;transform:translateY(-2px)}
+.lesson-card strong{font-size:10px;color:#d5b56b;margin-top:5px}
+.lesson-modal{width:min(480px,100%);background:#11151d;border:1px solid #343b49;border-radius:16px;padding:30px;position:relative;box-shadow:0 24px 90px #000b}
+.lesson-modal h2{font:800 23px Manrope;margin:12px 0}
+.lesson-modal>p{font-size:12px;line-height:1.7;color:#9ba4b4}
+.lesson-steps{background:#171d27;border:1px solid #293242;border-radius:10px;padding:14px 17px;margin:18px 0}
+.lesson-steps b{font-size:11px;color:#e2c77f}
+.lesson-steps ol{padding-left:20px;margin:10px 0 0;color:#aeb6c4;font-size:11px;line-height:2}
+.asset-preview{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#343a45 0%,#20252e 45%,#171b22 100%);border:1px solid #303743}
+.asset-model{height:100%;display:grid;place-items:center;color:#c6a45e;filter:drop-shadow(0 10px 12px #0008)}
+.asset-1 .asset-model{color:#aeb7c3}
+.asset-2 .asset-model{color:#858e9c}
+.asset-3 .asset-model{color:#c4c8d0}
+.asset-4 .asset-model{color:#a18b6b}
+.asset-5 .asset-model{color:#849987}
+.preview-tag{position:absolute;right:8px;bottom:7px;font-size:8px!important;letter-spacing:1px;color:#778292!important;background:#111821cc;padding:4px 6px;border-radius:4px}
+.blockly-host{height:280px;background:#15191f;border-top:1px solid #2b313b}
+.blockly-host .blocklyToolboxDiv{background:#191e26!important;border-right:1px solid #303743!important;padding:8px 5px}
+.blockly-host .blocklyTreeRow{height:34px!important;line-height:34px!important;border-radius:7px;margin:3px 4px;padding:0 9px!important}
+.blockly-host .blocklyTreeRow:hover{background:#2a303b!important}
+.blockly-host .blocklyTreeSelected{background:#34302a!important}
+.blockly-host .blocklyTreeLabel{font:500 11px Inter,Arial,sans-serif!important;color:#d8dce3!important}
+.blockly-host .blocklyFlyout{fill:#1b2029;stroke:#343b47}
+.blockly-host .blocklyFlyoutBackground{fill:#1b2029;fill-opacity:.98}
+.blockly-host .blocklyMainBackground{stroke:#303743}
+.blockly-host .blocklyText{fill:#eceff4;font:500 11px Inter,Arial,sans-serif}
+.blockly-host .blocklyScrollbarHandle{fill:#555e6d}
+.blockly-host .blocklyZoom>image{opacity:.75}
