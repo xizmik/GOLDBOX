@@ -1,6 +1,6 @@
-# MAVORA
+# GOLDBOX
 
-MAVORA is an early browser-based creator platform: build 3D scenes, learn programming, and eventually publish playable projects.
+GOLDBOX is an early browser-based creator platform: build 3D scenes, learn programming, and eventually publish playable projects.
 
 ## Requirements
 - Node.js 20.19+ or 22.12+
@@ -26,7 +26,7 @@ Open the local URL printed by Vite.
 Supabase Auth natively supports email/password and phone-based sign-in, not arbitrary username/password. This MVP maps a username to an internal synthetic email alias. Email confirmation must be disabled. There is no password recovery without adding a real email address later. Never expose the Supabase `service_role` key in `.env` or frontend code; only the publishable/anon key belongs in the browser.
 
 ## Current prototype scope
-- Responsive MAVORA shell and navigation
+- Responsive GOLDBOX shell and navigation
 - Three.js 3D viewport with primitive scene objects
 - Object hierarchy and editable position/color/name
 - Monaco code editor tabs for JavaScript, TypeScript and Lua
