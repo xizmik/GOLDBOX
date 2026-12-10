@@ -64,3 +64,25 @@
 .email-domains button:hover{border-color:#b58b3c;color:#e4c77f}
 .auth-notice{font-size:11px;line-height:1.5;color:#a9dfc5;background:#1a3029;border:1px solid #315746;padding:9px;border-radius:7px}
 .auth-modal .text-btn:disabled{opacity:.55;cursor:wait}
+
+/* GOLDBOX Blockly: larger, consistent dark editor surfaces */
+.blockly-host{height:360px;background:#15191f;border-top:1px solid #2b313b;position:relative}
+.blockly-host .blocklySvg{background:#15191f!important}
+.blockly-host .blocklyMainBackground{fill:#15191f!important;stroke:#343b46!important}
+.blockly-host .blocklyToolboxDiv{background:#191e26!important;color:#d8dce3!important;border-right:1px solid #343b46!important;padding:10px 7px!important;width:156px!important;box-sizing:border-box}
+.blockly-host .blocklyTreeRow{height:38px!important;line-height:38px!important;margin:4px 3px!important;padding:0 11px!important;border-radius:8px!important}
+.blockly-host .blocklyTreeRow:hover{background:#2a303b!important}
+.blockly-host .blocklyTreeSelected,.blockly-host .blocklyTreeSelected>.blocklyTreeRow{background:#343b46!important}
+.blockly-host .blocklyTreeLabel{font:500 12px 'DM Sans',Arial,sans-serif!important;color:#e0e3e9!important}
+.blockly-host .blocklyFlyout{fill:#202630!important}
+.blockly-host .blocklyFlyoutBackground{fill:#202630!important;fill-opacity:1!important;stroke:#3a424e!important;stroke-width:1px!important}
+.blockly-host .blocklyFlyout .blocklyText{fill:#f0f1f4!important;font:500 12px 'DM Sans',Arial,sans-serif!important}
+.blockly-host .blocklyText{fill:#eceff4!important;font:500 12px 'DM Sans',Arial,sans-serif!important}
+.blockly-host .blocklyScrollbarHandle{fill:#59616e!important}
+.blockly-host .blocklyScrollbarBackground{fill:#11151c!important;fill-opacity:.25!important}
+.blockly-host .blocklyZoom>image{opacity:.8}
+.blocklyDropDownDiv,.blocklyDropDownDiv .goog-menu,.blocklyWidgetDiv .goog-menu{background:#202630!important;border:1px solid #424b58!important;border-radius:8px!important;box-shadow:0 10px 28px #0009!important;color:#e6e9ef!important}
+.blocklyDropDownDiv .goog-menuitem,.blocklyWidgetDiv .goog-menuitem{color:#e6e9ef!important}
+.blocklyDropDownDiv .goog-menuitem-highlight,.blocklyWidgetDiv .goog-menuitem-highlight{background:#343b46!important}
+.blocklyTooltipDiv{background:#202630!important;color:#e6e9ef!important;border:1px solid #424b58!important;border-radius:6px!important;box-shadow:0 8px 22px #0008!important}
+@media(max-width:620px){.blockly-host{height:320px}}
