@@ -231,12 +231,7 @@ export default function App() {
             </div>
             <button className="run-code" onClick={runCode}><Play size={13}/> Запустить код</button>
           </div>
-          {language === "blocks" ? <div className="blocks-placeholder">
-            <div className="block-card event-block">Когда игра запущена</div>
-            <div className="block-card action-block">Повернуть объект <b>Cube</b></div>
-            <div className="block-card value-block">На <b>15</b> градусов</div>
-            <p>Визуальное программирование Blockly подключено в проект. Редактор блоков будет следующим этапом.</p>
-          </div> : <Editor height="220px" language={language === "javascript" ? "javascript" : language === "typescript" ? "typescript" : "lua"} theme="vs-dark" value={code} onChange={v => setCode(v || "")} options={{ minimap: { enabled: false }, fontSize: 13, padding: { top: 14 }, scrollBeyondLastLine: false, automaticLayout: true }} />}
+          {language === "blocks" ? <div className="blockly-host" ref={blocksHostRef} /> : <Editor height="220px" language={language === "javascript" ? "javascript" : language === "typescript" ? "typescript" : "lua"} theme="vs-dark" value={code} onChange={v => setCode(v || "")} options={{ minimap: { enabled: false }, fontSize: 13, padding: { top: 14 }, scrollBeyondLastLine: false, automaticLayout: true }} />}
         </section>}
       </main> : tab === "assets" ? <main className="content-page">
         <div className="page-title"><div><span className="eyebrow">GOLDBOX ASSET LIBRARY</span><h1>Магазин ассетов</h1><p>Готовые модели для твоих миров.</p></div></div>
