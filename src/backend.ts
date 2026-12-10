@@ -20,7 +20,6 @@ export async function register(email: string, password: string) {
   const { data, error } = await supabase.auth.signUp({
     email: normalizedEmail,
     password,
-    options: { emailRedirectTo: undefined }
   });
   if (error) throw error;
   return { ...data, email: normalizedEmail };
@@ -31,7 +30,7 @@ export async function verifySignupCode(email: string, token: string) {
   const { data, error } = await supabase.auth.verifyOtp({
     email: email.trim().toLowerCase(),
     token: token.trim(),
-    type: "signup"
+    type: "email"
   });
   if (error) throw error;
   return data;
