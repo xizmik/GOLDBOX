@@ -4,7 +4,7 @@ import * as Blockly from "blockly";
 import "blockly/blocks";
 import { createScene, starterObjects, type SceneObject } from "./engine";
 import { starterJavaScript, starterLua, starterTypeScript } from "./scripting";
-import { login, publishProject, register, saveProject, supabase } from "./backend";
+import { login, publishProject, register, resendSignupCode, saveProject, supabase, verifySignupCode } from "./backend";
 import {
   Box, Code2, Blocks, Play, Square, Save, Upload, Package, Compass, BookOpen,
   Plus, Search, User, ChevronDown, Layers3, Settings2, MousePointer2, Cuboid,
@@ -29,31 +29,78 @@ const snippets: Record<Exclude<Language, "blocks">, string> = {
 
 function AuthModal({ onClose, onAuth }: { onClose: () => void; onAuth: (user: any) => void }) {
   const [mode, setMode] = useState<"login" | "register">("register");
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [needsVerification, setNeedsVerification] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
   async function submit(e: React.FormEvent) {
-    e.preventDefault(); setBusy(true); setError("");
+    e.preventDefault(); setBusy(true); setError(""); setNotice("");
     try {
-      const result = mode === "register" ? await register(username, password) : await login(username, password);
-      onAuth(result.user); onClose();
+      if (mode === "register") {
+        const result = await register(email, password);
+        if (result.session) {
+          onAuth(result.user); onClose();
+        } else {
+          setEmail(result.email);
+          setNeedsVerification(true);
+          setNotice("Код подтверждения отправлен на почту. Проверь входящие и папку «Спам».");
+        }
+      } else {
+        const result = await login(email, password);
+        onAuth(result.user); onClose();
+      }
     } catch (err: any) { setError(err.message || "Не удалось выполнить запрос"); }
     finally { setBusy(false); }
   }
+
+  async function confirmCode(e: React.FormEvent) {
+    e.preventDefault(); setBusy(true); setError(""); setNotice("");
+    try {
+      const result = await verifySignupCode(email, code);
+      onAuth(result.user); onClose();
+    } catch (err: any) { setError(err.message || "Не удалось подтвердить почту"); }
+    finally { setBusy(false); }
+  }
+
+  async function resendCode() {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await resendSignupCode(email);
+      setNotice("Новый код отправлен. Проверь почту.");
+    } catch (err: any) { setError(err.message || "Не удалось отправить код"); }
+    finally { setBusy(false); }
+  }
+
+  function chooseDomain(domain: string) {
+    const localPart = email.trim().split("@")[0];
+    setEmail(localPart ? `${localPart}@${domain}` : `@${domain}`);
+  }
+
   return <div className="modal-backdrop" onMouseDown={onClose}>
-    <form className="auth-modal" onSubmit={submit} onMouseDown={e => e.stopPropagation()}>
+    <form className="auth-modal" onSubmit={needsVerification ? confirmCode : submit} onMouseDown={e => e.stopPropagation()}>
       <button type="button" className="icon-btn close-modal" onClick={onClose}><X size={18}/></button>
       <div className="brand-mark large"><Box size={22}/></div>
-      <h2>{mode === "register" ? "Создать аккаунт" : "С возвращением"}</h2>
-      <p>Твой мир начинается здесь.</p>
-      <label>Имя пользователя<input value={username} onChange={e => setUsername(e.target.value)} placeholder="например, goldbox_creator" autoComplete="username"/></label>
-      <label>Пароль<input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Минимум 8 символов" autoComplete={mode === "register" ? "new-password" : "current-password"}/></label>
+      <h2>{needsVerification ? "Подтверди почту" : mode === "register" ? "Создать аккаунт" : "С возвращением"}</h2>
+      <p>{needsVerification ? `Мы отправили код на ${email}` : "Твой мир начинается здесь."}</p>
+      {needsVerification ? <>
+        <label>Код из письма<input value={code} onChange={e => setCode(e.target.value.replace(/\\D/g, "").slice(0, 8))} placeholder="Введи код подтверждения" inputMode="numeric" autoComplete="one-time-code" required/></label>
+        <button className="primary-btn full" disabled={busy || code.length < 6}>{busy ? "Проверяем..." : "Подтвердить почту"}</button>
+        <button type="button" className="text-btn" disabled={busy} onClick={resendCode}>Отправить код ещё раз</button>
+      </> : <>
+        <label>Электронная почта<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" autoComplete="email" required/></label>
+        {mode === "register" && <div className="email-domains"><span>Быстрый выбор домена</span><div>{["gmail.com","outlook.com","hotmail.com","icloud.com","yahoo.com"].map(domain => <button type="button" key={domain} onClick={() => chooseDomain(domain)}>@{domain}</button>)}</div></div>}
+        <label>Пароль<input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Минимум 8 символов" autoComplete={mode === "register" ? "new-password" : "current-password"} required/></label>
+        <button className="primary-btn full" disabled={busy}>{busy ? "Подожди..." : mode === "register" ? "Зарегистрироваться" : "Войти"}</button>
+        <button type="button" className="text-btn" onClick={() => { setMode(mode === "register" ? "login" : "register"); setError(""); setNotice(""); }}>
+          {mode === "register" ? "Уже есть аккаунт? Войти" : "Нет аккаунта? Создать"}
+        </button>
+      </>}
       {error && <div className="error">{error}</div>}
-      <button className="primary-btn full" disabled={busy}>{busy ? "Подожди..." : mode === "register" ? "Зарегистрироваться" : "Войти"}</button>
-      <button type="button" className="text-btn" onClick={() => { setMode(mode === "register" ? "login" : "register"); setError(""); }}>
-        {mode === "register" ? "Уже есть аккаунт? Войти" : "Нет аккаунта? Создать"}
-      </button>
+      {notice && <div className="auth-notice">{notice}</div>}
       {!supabase && <small className="warning">Supabase пока не подключён. Добавь ключи в .env.</small>}
     </form>
   </div>;
