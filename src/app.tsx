@@ -16,9 +16,12 @@ type Language = "javascript" | "typescript" | "lua" | "blocks";
 type Project = { id: string; title: string; objects: SceneObject[] };
 
 Blockly.Blocks["goldbox_on_start"] = { init() { this.appendDummyInput().appendField("Когда игра запущена"); this.setNextStatement(true); this.setColour("#858585"); } };
-Blockly.Blocks["goldbox_move"] = { init() { this.appendDummyInput().appendField("Переместить объект на"); this.appendValueInput("X").setCheck("Number").appendField("X"); this.appendValueInput("Y").setCheck("Number").appendField("Y"); this.appendValueInput("Z").setCheck("Number").appendField("Z"); this.setPreviousStatement(true); this.setNextStatement(true); this.setColour("#777777"); } };
-Blockly.Blocks["goldbox_rotate"] = { init() { this.appendValueInput("DEG").setCheck("Number").appendField("Повернуть объект на"); this.appendDummyInput().appendField("градусов"); this.setPreviousStatement(true); this.setNextStatement(true); this.setColour("#777777"); } };
-Blockly.Blocks["goldbox_set_color"] = { init() { this.appendDummyInput().appendField("Установить цвет объекта: золото"); this.setPreviousStatement(true); this.setNextStatement(true); this.setColour("#777777"); } };
+const blockTargets = [["Выбранный объект", "selected"], ["Все объекты", "all"]];
+const blockColors = [["Золото", "#b58b3c"], ["Серый", "#858b96"], ["Белый", "#e5e7eb"], ["Красный", "#df6262"], ["Синий", "#5d91d6"], ["Зелёный", "#59b889"], ["Фиолетовый", "#9b76d1"], ["Чёрный", "#252932"]];
+Blockly.Blocks["goldbox_move"] = { init() { this.appendDummyInput().appendField("Сдвинуть").appendField(new Blockly.FieldDropdown(blockTargets), "TARGET").appendField("на X").appendField(new Blockly.FieldNumber(0, -1000, 1000, 0.1), "DX").appendField("Y").appendField(new Blockly.FieldNumber(0, -1000, 1000, 0.1), "DY").appendField("Z").appendField(new Blockly.FieldNumber(0, -1000, 1000, 0.1), "DZ"); this.setPreviousStatement(true); this.setNextStatement(true); this.setColour("#73839a"); } };
+Blockly.Blocks["goldbox_rotate"] = { init() { this.appendDummyInput().appendField("Повернуть").appendField(new Blockly.FieldDropdown(blockTargets), "TARGET").appendField("по").appendField(new Blockly.FieldDropdown([["X","0"],["Y","1"],["Z","2"]]), "AXIS").appendField("на").appendField(new Blockly.FieldNumber(15, -360, 360, 1), "DEG").appendField("°"); this.setPreviousStatement(true); this.setNextStatement(true); this.setColour("#73839a"); } };
+Blockly.Blocks["goldbox_set_color"] = { init() { this.appendDummyInput().appendField("Покрасить").appendField(new Blockly.FieldDropdown(blockTargets), "TARGET").appendField("в").appendField(new Blockly.FieldDropdown(blockColors), "COLOR"); this.setPreviousStatement(true); this.setNextStatement(true); this.setColour("#b58b3c"); } };
+Blockly.Blocks["goldbox_scale"] = { init() { this.appendDummyInput().appendField("Изменить размер").appendField(new Blockly.FieldDropdown(blockTargets), "TARGET").appendField("в").appendField(new Blockly.FieldNumber(1.2, 0.1, 10, 0.1), "FACTOR").appendField("раза"); this.setPreviousStatement(true); this.setNextStatement(true); this.setColour("#73839a"); } };
 
 const goldboxBlocklyTheme = Blockly.Theme.defineTheme("goldbox-dark", {
   name: "goldbox-dark",
@@ -157,6 +160,7 @@ export default function App() {
   const [showCode, setShowCode] = useState(true);
   const [transformMode, setTransformMode] = useState<"translate" | "rotate" | "scale">("translate");
   const blocksHostRef = useRef<HTMLDivElement>(null);
+  const workspaceRef = useRef<Blockly.WorkspaceSvg | null>(null);
   const [published, setPublished] = useState(false);
   const [selectedLesson, setSelectedLesson] = useState<string | null>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -175,7 +179,7 @@ export default function App() {
       theme: goldboxBlocklyTheme,
       toolbox: { kind: "categoryToolbox", contents: [
         { kind: "category", name: "События", categorystyle: "goldbox_event_category", contents: [{ kind: "block", type: "goldbox_on_start" }] },
-        { kind: "category", name: "Действия", categorystyle: "goldbox_action_category", contents: [{ kind: "block", type: "goldbox_move" }, { kind: "block", type: "goldbox_rotate" }, { kind: "block", type: "goldbox_set_color" }, { kind: "block", type: "text_print" }] },
+        { kind: "category", name: "Действия", categorystyle: "goldbox_action_category", contents: [{ kind: "block", type: "goldbox_move" }, { kind: "block", type: "goldbox_rotate" }, { kind: "block", type: "goldbox_scale" }, { kind: "block", type: "goldbox_set_color" }] },
         { kind: "category", name: "Логика", categorystyle: "logic_category", contents: [{ kind: "block", type: "controls_if" }, { kind: "block", type: "logic_compare" }, { kind: "block", type: "logic_boolean" }] },
         { kind: "category", name: "Числа и текст", categorystyle: "math_category", contents: [{ kind: "block", type: "math_number" }, { kind: "block", type: "text" }] }
       ] },
@@ -184,7 +188,9 @@ export default function App() {
       trashcan: true,
       move: { scrollbars: true, drag: true, wheel: true }
     });
-    return () => workspace.dispose();
+    workspaceRef.current = workspace;
+    Blockly.svgResize(workspace);
+    return () => { workspaceRef.current = null; workspace.dispose(); };
   }, [language, showCode, tab]);
 
   useEffect(() => {
@@ -252,9 +258,48 @@ export default function App() {
     } catch (e: any) { notify(e.message); }
   }
   async function signOut() { await supabase?.auth.signOut(); setUser(null); }
+  function runBlocks() {
+    const workspace = workspaceRef.current;
+    if (!workspace) { notify("Открой редактор блоков перед запуском"); return; }
+    const starts = workspace.getBlocksByType("goldbox_on_start", false);
+    if (!starts.length) { notify("Добавь блок «Когда игра запущена»"); return; }
+    let nextObjects = objects.map(object => ({ ...object, position: [...object.position] as [number,number,number], rotation: [...object.rotation] as [number,number,number], scale: [...object.scale] as [number,number,number] }));
+    const targetsFor = (target: string) => target === "all" ? nextObjects.filter(object => object.type !== "floor").map(object => object.id) : [selected];
+    for (const start of starts) {
+      let action = start.getNextBlock();
+      let steps = 0;
+      while (action && steps++ < 500) {
+        const ids = targetsFor(action.getFieldValue("TARGET") || "selected");
+        if (action.type === "goldbox_move") {
+          const delta = ["DX","DY","DZ"].map(field => Number(action!.getFieldValue(field) || 0));
+          nextObjects = nextObjects.map(object => ids.includes(object.id) ? { ...object, position: object.position.map((value, i) => value + delta[i]) as [number,number,number] } : object);
+        } else if (action.type === "goldbox_rotate") {
+          const axis = Number(action.getFieldValue("AXIS") || 1);
+          const radians = Number(action.getFieldValue("DEG") || 0) * Math.PI / 180;
+          nextObjects = nextObjects.map(object => {
+            if (!ids.includes(object.id)) return object;
+            const rotation = [...object.rotation] as [number,number,number]; rotation[axis] += radians;
+            return { ...object, rotation };
+          });
+        } else if (action.type === "goldbox_scale") {
+          const factor = Number(action.getFieldValue("FACTOR") || 1);
+          nextObjects = nextObjects.map(object => ids.includes(object.id) ? { ...object, scale: object.scale.map(value => Math.max(0.1, value * factor)) as [number,number,number] } : object);
+        } else if (action.type === "goldbox_set_color") {
+          const color = action.getFieldValue("COLOR") || "#b58b3c";
+          nextObjects = nextObjects.map(object => ids.includes(object.id) ? { ...object, color } : object);
+        }
+        action = action.getNextBlock();
+      }
+      if (steps >= 500) { notify("Остановил слишком длинную цепочку блоков"); return; }
+    }
+    setObjects(nextObjects);
+    setRunning(true);
+    notify("Блоки выполнены — сцена обновлена");
+  }
+
   function runCode() {
-    if (language === "lua") { notify("Lua runtime подключён; API сцены будет добавлен в следующем этапе"); return; }
-    if (language === "blocks") { notify("Собери программу из блоков — запуск появится в следующем этапе"); return; }
+    if (language === "lua") { notify("Выполнение Lua пока не подключено"); return; }
+    if (language === "blocks") { runBlocks(); return; }
     // User code is intentionally not evaluated in the editor's main page.
     notify("Песочница выполнения кода будет подключена отдельно для безопасности");
     setRunning(true);
@@ -294,7 +339,7 @@ export default function App() {
             <button className="tool-btn" onClick={() => notify("Импорт моделей добавим вместе с Asset Store")}><Package size={15}/> Импорт</button>
           </div>
           <div className="toolbar-group">
-            <button className={running ? "run-btn is-running" : "run-btn"} onClick={() => { setRunning(!running); notify(running ? "Режим игры остановлен" : "Режим игры запущен"); }}><Play size={14}/>{running ? "Игра запущена" : "Запустить"}</button>
+            <button className={running ? "run-btn is-running" : "run-btn"} onClick={() => { if (running) { setRunning(false); notify("Режим игры остановлен"); } else runCode(); }}><Play size={14}/>{running ? "Остановить игру" : "Запустить"}</button>
             <button className="icon-btn" onClick={() => setShowCode(!showCode)} title="Показать/скрыть код"><Code2 size={16}/></button>
           </div>
         </div>
@@ -322,9 +367,7 @@ export default function App() {
                   {["#b58b3c", "#d5b56b", "#8b929b", "#555b66", "#d7d7d7", "#777777", "#687b69", "#7d91a8", "#8c7474", "#282828"].map(color =>
                     <button key={color} type="button" className={selectedObject.color.toLowerCase() === color ? "color-swatch active" : "color-swatch"} style={{ background: color }} aria-label={`Выбрать цвет ${color}`} onClick={() => updateSelected({ color })}/>
                   )}
-                  <label className="custom-color" title="Свой цвет">
-                    <span>+</span><input type="color" value={selectedObject.color} onChange={e => updateSelected({ color: e.target.value })}/>
-                  </label>
+                  <label className="custom-color" title="Свой цвет"><span>+</span><input aria-label="Выбрать свой цвет" type="color" value={selectedObject.color} onChange={e => updateSelected({ color: e.target.value })}/></label>
                 </div>
                 <small className="color-hex">{selectedObject.color.toUpperCase()}</small>
               </div>
