@@ -15,7 +15,8 @@ type Tab = "studio" | "discover" | "learn" | "assets";
 type Language = "javascript" | "typescript" | "lua" | "blocks";
 type Project = { id: string; title: string; objects: SceneObject[] };
 
-Blockly.Blocks["goldbox_on_start"] = { init() { this.appendDummyInput().appendField("Когда игра запущена"); this.setNextStatement(true); this.setColour("#858585"); } };
+Blockly.Blocks["goldbox_on_start"] = { init() { this.appendDummyInput().appendField("Когда игра запущена"); this.setNextStatement(true); this.setColour("#b58b3c"); } };
+Blockly.Blocks["goldbox_on_key"] = { init() { this.appendDummyInput().appendField("Когда нажата клавиша").appendField(new Blockly.FieldDropdown([["←","ArrowLeft"],["→","ArrowRight"],["↑","ArrowUp"],["↓","ArrowDown"],["Пробел"," "],["W","w"],["A","a"],["S","s"],["D","d"]]), "KEY"); this.setNextStatement(true); this.setColour("#b58b3c"); } };
 const blockTargets = [["Выбранный объект", "selected"], ["Все объекты", "all"]];
 const blockColors = [["Золото", "#b58b3c"], ["Серый", "#858b96"], ["Белый", "#e5e7eb"], ["Красный", "#df6262"], ["Синий", "#5d91d6"], ["Зелёный", "#59b889"], ["Фиолетовый", "#9b76d1"], ["Чёрный", "#252932"]];
 Blockly.Blocks["goldbox_move"] = { init() { this.appendDummyInput().appendField("Сдвинуть").appendField(new Blockly.FieldDropdown(blockTargets), "TARGET").appendField("на X").appendField(new Blockly.FieldNumber(0, -1000, 1000, 0.1), "DX").appendField("Y").appendField(new Blockly.FieldNumber(0, -1000, 1000, 0.1), "DY").appendField("Z").appendField(new Blockly.FieldNumber(0, -1000, 1000, 0.1), "DZ"); this.setPreviousStatement(true); this.setNextStatement(true); this.setColour("#73839a"); } };
@@ -145,6 +146,36 @@ function AuthModal({ onClose, onAuth }: { onClose: () => void; onAuth: (user: an
   </div>;
 }
 
+function applyBlockActions(objects: SceneObject[], eventBlock: Blockly.Block, selectedId: string): SceneObject[] {
+  let scene = objects.map(object => ({ ...object, position: [...object.position] as [number,number,number], rotation: [...object.rotation] as [number,number,number], scale: [...object.scale] as [number,number,number] }));
+  const targetsFor = (target: string) => target === "all" ? scene.filter(object => object.type !== "floor").map(object => object.id) : [selectedId];
+  let action = eventBlock.getNextBlock();
+  let steps = 0;
+  while (action && steps++ < 500) {
+    const ids = targetsFor(action.getFieldValue("TARGET") || "selected");
+    if (action.type === "goldbox_move") {
+      const delta = ["DX","DY","DZ"].map(field => Number(action!.getFieldValue(field) || 0));
+      scene = scene.map(object => ids.includes(object.id) ? { ...object, position: object.position.map((value, i) => value + delta[i]) as [number,number,number] } : object);
+    } else if (action.type === "goldbox_rotate") {
+      const axis = Number(action.getFieldValue("AXIS") || 1);
+      const radians = Number(action.getFieldValue("DEG") || 0) * Math.PI / 180;
+      scene = scene.map(object => {
+        if (!ids.includes(object.id)) return object;
+        const rotation = [...object.rotation] as [number,number,number]; rotation[axis] += radians;
+        return { ...object, rotation };
+      });
+    } else if (action.type === "goldbox_scale") {
+      const factor = Number(action.getFieldValue("FACTOR") || 1);
+      scene = scene.map(object => ids.includes(object.id) ? { ...object, scale: object.scale.map(value => Math.max(0.1, value * factor)) as [number,number,number] } : object);
+    } else if (action.type === "goldbox_set_color") {
+      const color = action.getFieldValue("COLOR") || "#b58b3c";
+      scene = scene.map(object => ids.includes(object.id) ? { ...object, color } : object);
+    }
+    action = action.getNextBlock();
+  }
+  return scene;
+}
+
 export default function App() {
   const [tab, setTab] = useState<Tab>("studio");
   const [language, setLanguage] = useState<Language>("blocks");
@@ -178,7 +209,7 @@ export default function App() {
     const workspace = Blockly.inject(blocksHostRef.current, {
       theme: goldboxBlocklyTheme,
       toolbox: { kind: "categoryToolbox", contents: [
-        { kind: "category", name: "События", categorystyle: "goldbox_event_category", contents: [{ kind: "block", type: "goldbox_on_start" }] },
+        { kind: "category", name: "События", categorystyle: "goldbox_event_category", contents: [{ kind: "block", type: "goldbox_on_start" }, { kind: "block", type: "goldbox_on_key" }] },
         { kind: "category", name: "Действия", categorystyle: "goldbox_action_category", contents: [{ kind: "block", type: "goldbox_move" }, { kind: "block", type: "goldbox_rotate" }, { kind: "block", type: "goldbox_scale" }, { kind: "block", type: "goldbox_set_color" }] },
         { kind: "category", name: "Логика", categorystyle: "logic_category", contents: [{ kind: "block", type: "controls_if" }, { kind: "block", type: "logic_compare" }, { kind: "block", type: "logic_boolean" }] },
         { kind: "category", name: "Числа и текст", categorystyle: "math_category", contents: [{ kind: "block", type: "math_number" }, { kind: "block", type: "text" }] }
@@ -262,39 +293,11 @@ export default function App() {
     const workspace = workspaceRef.current;
     if (!workspace) { notify("Открой редактор блоков перед запуском"); return; }
     const starts = workspace.getBlocksByType("goldbox_on_start", false);
-    if (!starts.length) { notify("Добавь блок «Когда игра запущена»"); return; }
-    let nextObjects = objects.map(object => ({ ...object, position: [...object.position] as [number,number,number], rotation: [...object.rotation] as [number,number,number], scale: [...object.scale] as [number,number,number] }));
-    const targetsFor = (target: string) => target === "all" ? nextObjects.filter(object => object.type !== "floor").map(object => object.id) : [selected];
-    for (const start of starts) {
-      let action = start.getNextBlock();
-      let steps = 0;
-      while (action && steps++ < 500) {
-        const ids = targetsFor(action.getFieldValue("TARGET") || "selected");
-        if (action.type === "goldbox_move") {
-          const delta = ["DX","DY","DZ"].map(field => Number(action!.getFieldValue(field) || 0));
-          nextObjects = nextObjects.map(object => ids.includes(object.id) ? { ...object, position: object.position.map((value, i) => value + delta[i]) as [number,number,number] } : object);
-        } else if (action.type === "goldbox_rotate") {
-          const axis = Number(action.getFieldValue("AXIS") || 1);
-          const radians = Number(action.getFieldValue("DEG") || 0) * Math.PI / 180;
-          nextObjects = nextObjects.map(object => {
-            if (!ids.includes(object.id)) return object;
-            const rotation = [...object.rotation] as [number,number,number]; rotation[axis] += radians;
-            return { ...object, rotation };
-          });
-        } else if (action.type === "goldbox_scale") {
-          const factor = Number(action.getFieldValue("FACTOR") || 1);
-          nextObjects = nextObjects.map(object => ids.includes(object.id) ? { ...object, scale: object.scale.map(value => Math.max(0.1, value * factor)) as [number,number,number] } : object);
-        } else if (action.type === "goldbox_set_color") {
-          const color = action.getFieldValue("COLOR") || "#b58b3c";
-          nextObjects = nextObjects.map(object => ids.includes(object.id) ? { ...object, color } : object);
-        }
-        action = action.getNextBlock();
-      }
-      if (steps >= 500) { notify("Остановил слишком длинную цепочку блоков"); return; }
-    }
-    setObjects(nextObjects);
+    const keyboardEvents = workspace.getBlocksByType("goldbox_on_key", false);
+    if (!starts.length && !keyboardEvents.length) { notify("Добавь событие запуска или нажатия клавиши"); return; }
+    setObjects(previous => starts.reduce((scene, start) => applyBlockActions(scene, start, selected), previous));
     setRunning(true);
-    notify("Блоки выполнены — сцена обновлена");
+    notify(keyboardEvents.length ? "Игра запущена — управляй клавишами из блоков" : "Блоки выполнены — сцена обновлена");
   }
 
   function runCode() {
@@ -304,6 +307,22 @@ export default function App() {
     notify("Песочница выполнения кода будет подключена отдельно для безопасности");
     setRunning(true);
   }
+
+  useEffect(() => {
+    if (!running || language !== "blocks") return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const workspace = workspaceRef.current;
+      if (!workspace) return;
+      const pressed = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+      const handlers = workspace.getBlocksByType("goldbox_on_key", false)
+        .filter(block => (block.getFieldValue("KEY") || "").toLowerCase() === pressed);
+      if (!handlers.length) return;
+      if (event.key.startsWith("Arrow") || event.key === " ") event.preventDefault();
+      setObjects(previous => handlers.reduce((scene, handler) => applyBlockActions(scene, handler, selected), previous));
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [running, language, selected]);
 
   return <div className="app-shell">
     <header className="topbar">
