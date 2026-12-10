@@ -54,3 +54,13 @@
 .blockly-host .blocklyText{fill:#eceff4;font:500 11px Inter,Arial,sans-serif}
 .blockly-host .blocklyScrollbarHandle{fill:#555e6d}
 .blockly-host .blocklyZoom>image{opacity:.75}
+
+
+/* Email signup domain suggestions and OTP confirmation */
+.email-domains{display:flex;flex-direction:column;gap:7px}
+.email-domains>span{font-size:10px;color:#8993a6}
+.email-domains>div{display:flex;flex-wrap:wrap;gap:6px}
+.email-domains button{border:1px solid #303849;background:#171d27;color:#c9ced8;border-radius:6px;padding:5px 8px;font-size:10px}
+.email-domains button:hover{border-color:#b58b3c;color:#e4c77f}
+.auth-notice{font-size:11px;line-height:1.5;color:#a9dfc5;background:#1a3029;border:1px solid #315746;padding:9px;border-radius:7px}
+.auth-modal .text-btn:disabled{opacity:.55;cursor:wait}
