@@ -8,7 +8,7 @@ import { login, publishProject, register, saveProject, supabase } from "./backen
 import {
   Box, Code2, Blocks, Play, Square, Save, Upload, Package, Compass, BookOpen,
   Plus, Search, User, ChevronDown, Layers3, Settings2, MousePointer2, Cuboid,
-  LogOut, X, Check, Globe2, Move, RotateCw, Maximize2
+  LogOut, X, Check, Globe2, Move, RotateCw, Maximize2, Circle, Gem, TreePine, Table2
 } from "lucide-react";
 
 type Tab = "studio" | "discover" | "learn" | "assets";
@@ -75,6 +75,7 @@ export default function App() {
   const [transformMode, setTransformMode] = useState<"translate" | "rotate" | "scale">("translate");
   const blocksHostRef = useRef<HTMLDivElement>(null);
   const [published, setPublished] = useState(false);
+  const [selectedLesson, setSelectedLesson] = useState<string | null>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<ReturnType<typeof createScene> | null>(null);
 
@@ -130,6 +131,29 @@ export default function App() {
   function updateSelected(patch: Partial<SceneObject>) {
     setObjects(prev => prev.map(o => o.id === selected ? { ...o, ...patch } : o));
   }
+  function addAsset(name: string) {
+    const presets: Record<string, { type: SceneObject["type"]; scale: [number, number, number]; color: string }> = {
+      "Куб": { type: "box", scale: [1, 1, 1], color: "#b58b3c" },
+      "Сфера": { type: "sphere", scale: [1, 1, 1], color: "#8b929b" },
+      "Платформа": { type: "box", scale: [3, 0.25, 3], color: "#626a75" },
+      "Кристалл": { type: "cone", scale: [0.8, 1.5, 0.8], color: "#9b9b9b" },
+      "Стол": { type: "box", scale: [1.8, 0.25, 1.2], color: "#8a765b" },
+      "Дерево": { type: "cone", scale: [1.1, 2.2, 1.1], color: "#687b69" }
+    };
+    const preset = presets[name];
+    if (!preset) return;
+    const id = uid();
+    const item: SceneObject = {
+      id, type: preset.type, name,
+      position: [0, preset.scale[1] / 2, 0], rotation: [0, 0, 0],
+      scale: preset.scale, color: preset.color
+    };
+    setObjects(prev => [...prev, item]);
+    setSelected(id);
+    setTab("studio");
+    notify(`${name} добавлен в сцену`);
+  }
+
   async function doSave() {
     try {
       await saveProject(project, user?.id);
@@ -157,7 +181,7 @@ export default function App() {
       <div className="topbar-center"><span className="saved-dot"/>{project.title}<ChevronDown size={14}/></div>
       <div className="top-actions">
         <button className="secondary-btn" onClick={doSave}><Save size={15}/> Сохранить</button>
-        <button className="primary-btn" onClick={doPublish}><Upload size={15}/> Опубликовать</button>
+        {tab === "studio" && <button className="primary-btn" onClick={doPublish}><Upload size={15}/> Опубликовать</button>}
         {user ? <button className="user-pill" onClick={signOut}><User size={15}/>{user.user_metadata?.username || "Аккаунт"}<LogOut size={13}/></button> : <button className="user-pill" onClick={() => setShowAuth(true)}><User size={15}/> Войти</button>}
       </div>
     </header>
@@ -207,15 +231,22 @@ export default function App() {
             {selectedObject ? <div className="properties">
               <label>Имя<input value={selectedObject.name} onChange={e => updateSelected({ name: e.target.value })}/></label>
               {selectedObject.type !== "floor" && <label>Форма<select value={selectedObject.type} onChange={e => updateSelected({ type: e.target.value as SceneObject["type"] })}><option value="box">Куб</option><option value="sphere">Сфера</option><option value="cylinder">Цилиндр</option><option value="cone">Конус</option><option value="torus">Тор</option></select></label>}
-              <label>Цвет<input type="color" value={selectedObject.color} onChange={e => updateSelected({ color: e.target.value })}/></label>
+              <div className="color-property">
+                <span>ЦВЕТ ОБЪЕКТА</span>
+                <div className="color-palette">
+                  {["#b58b3c", "#d5b56b", "#8b929b", "#555b66", "#d7d7d7", "#777777", "#687b69", "#7d91a8", "#8c7474", "#282828"].map(color =>
+                    <button key={color} type="button" className={selectedObject.color.toLowerCase() === color ? "color-swatch active" : "color-swatch"} style={{ background: color }} aria-label={`Выбрать цвет ${color}`} onClick={() => updateSelected({ color })}/>
+                  )}
+                  <label className="custom-color" title="Свой цвет">
+                    <span>+</span><input type="color" value={selectedObject.color} onChange={e => updateSelected({ color: e.target.value })}/>
+                  </label>
+                </div>
+                <small className="color-hex">{selectedObject.color.toUpperCase()}</small>
+              </div>
               <div className="prop-caption">ПОЗИЦИЯ</div>
               {(["X","Y","Z"] as const).map((axis, i) => <label className="axis-input" key={axis}><span>{axis}</span><input type="number" step="0.1" value={selectedObject.position[i]} onChange={e => {
                 const pos = [...selectedObject.position] as [number,number,number]; pos[i] = Number(e.target.value); updateSelected({ position: pos });
               }}/></label>)}
-              <div className="prop-caption">МАСШТАБ</div>
-              {(["X","Y","Z"] as const).map((axis, i) => <label className="axis-input" key={"s"+axis}><span>{axis}</span><input type="number" min="0.1" step="0.1" value={selectedObject.scale[i]} onChange={e => { const v=[...selectedObject.scale] as [number,number,number]; v[i]=Math.max(0.1,Number(e.target.value)); updateSelected({scale:v}); }}/></label>)}
-              <div className="prop-caption">ВРАЩЕНИЕ (РАДИАНЫ)</div>
-              {(["X","Y","Z"] as const).map((axis, i) => <label className="axis-input" key={"r"+axis}><span>{axis}</span><input type="number" step="0.1" value={selectedObject.rotation[i]} onChange={e => { const v=[...selectedObject.rotation] as [number,number,number]; v[i]=Number(e.target.value); updateSelected({rotation:v}); }}/></label>)}
               <div className="prop-caption">МАСШТАБ</div>
               {(["X","Y","Z"] as const).map((axis, i) => <label className="axis-input" key={"s"+axis}><span>{axis}</span><input type="number" min="0.1" step="0.1" value={selectedObject.scale[i]} onChange={e => { const v=[...selectedObject.scale] as [number,number,number]; v[i]=Math.max(0.1,Number(e.target.value)); updateSelected({scale:v}); }}/></label>)}
               <div className="prop-caption">ВРАЩЕНИЕ (РАДИАНЫ)</div>
@@ -237,7 +268,7 @@ export default function App() {
         <div className="page-title"><div><span className="eyebrow">GOLDBOX ASSET LIBRARY</span><h1>Магазин ассетов</h1><p>Готовые модели для твоих миров.</p></div></div>
         <div className="search-box"><Search size={17}/><input value={assetSearch} onChange={e => setAssetSearch(e.target.value)} placeholder="Поиск моделей..."/></div>
         <div className="asset-grid">
-          {["Куб","Сфера","Платформа","Кристалл","Стол","Дерево"].filter(n => n.toLowerCase().includes(assetSearch.toLowerCase())).map((name,i) => <div className="asset-card" key={name}><div className={`asset-preview asset-${i}`}><Box size={35}/></div><b>{name}</b><span>Базовый ассет · Бесплатно</span><button className="secondary-btn full" onClick={() => { addObject(i === 1 ? "sphere" : "box"); setTab("studio"); }}>Добавить в сцену</button></div>)}
+          {["Куб","Сфера","Платформа","Кристалл","Стол","Дерево"].filter(n => n.toLowerCase().includes(assetSearch.toLowerCase())).map((name,i) => <div className="asset-card" key={name}><div className={`asset-preview asset-${i}`}><div className="asset-model">{i === 0 ? <Box size={54}/> : i === 1 ? <Circle size={54}/> : i === 2 ? <Layers3 size={54}/> : i === 3 ? <Gem size={54}/> : i === 4 ? <Table2 size={54}/> : <TreePine size={54}/>}</div><span className="preview-tag">3D PREVIEW</span></div><b>{name}</b><span>Базовый ассет · Бесплатно</span><button className="secondary-btn full" onClick={() => addAsset(name)}>Добавить в сцену</button></div>)}
         </div>
       </main> : tab === "discover" ? <main className="content-page">
         <div className="page-title"><div><span className="eyebrow">COMMUNITY</span><h1>Открывай игры</h1><p>Игры, созданные сообществом GOLDBOX.</p></div></div>
@@ -245,12 +276,27 @@ export default function App() {
       </main> : <main className="content-page">
         <div className="page-title"><div><span className="eyebrow">LEARN BY CREATING</span><h1>Обучение</h1><p>Осваивай программирование через создание настоящих проектов.</p></div></div>
         <div className="lesson-grid">
-          <div className="lesson-card"><span className="lesson-icon purple"><Blocks/></span><h3>Первые шаги в Blocks</h3><p>Собери свою первую игровую логику из блоков.</p><span>Начальный · 10 минут</span></div>
-          <div className="lesson-card"><span className="lesson-icon green"><Code2/></span><h3>Основы JavaScript</h3><p>Переменные, условия и события на примере игры.</p><span>Начальный · 20 минут</span></div>
-          <div className="lesson-card"><span className="lesson-icon blue"><Cuboid/></span><h3>Твоя первая 3D-сцена</h3><p>Создай объекты и научись управлять ими.</p><span>Начальный · 15 минут</span></div>
+          <button className="lesson-card" onClick={() => setSelectedLesson("blocks")}><span className="lesson-icon purple"><Blocks/></span><h3>Первые шаги в Blocks</h3><p>Собери свою первую игровую логику из блоков.</p><span>Начальный · 10 минут</span><strong>Открыть урок →</strong></button>
+          <button className="lesson-card" onClick={() => setSelectedLesson("javascript")}><span className="lesson-icon green"><Code2/></span><h3>Основы JavaScript</h3><p>Переменные, условия и события на примере игры.</p><span>Начальный · 20 минут</span><strong>Открыть урок →</strong></button>
+          <button className="lesson-card" onClick={() => setSelectedLesson("scene")}><span className="lesson-icon blue"><Cuboid/></span><h3>Твоя первая 3D-сцена</h3><p>Создай объекты и научись управлять ими.</p><span>Начальный · 15 минут</span><strong>Открыть урок →</strong></button>
         </div>
       </main>}
     </div>
+    {selectedLesson && <div className="modal-backdrop" onMouseDown={() => setSelectedLesson(null)}>
+      <section className="lesson-modal" onMouseDown={e => e.stopPropagation()}>
+        <button className="icon-btn close-modal" onClick={() => setSelectedLesson(null)}><X size={18}/></button>
+        <span className="eyebrow">GOLDBOX LEARNING</span>
+        <h2>{selectedLesson === "blocks" ? "Первые шаги в Blocks" : selectedLesson === "javascript" ? "Основы JavaScript" : "Твоя первая 3D-сцена"}</h2>
+        <p>{selectedLesson === "blocks" ? "Визуальные блоки позволяют собирать логику игры без ручного написания кода." : selectedLesson === "javascript" ? "JavaScript помогает описывать поведение объектов и правила игры." : "В 3D-редакторе можно добавлять объекты, менять их свойства и собирать собственный мир."}</p>
+        <div className="lesson-steps">
+          <b>Что ты изучишь</b>
+          <ol>
+            { (selectedLesson === "blocks" ? ["Как устроена рабочая область блоков","Как соединять события и действия","Как менять параметры блоков"] : selectedLesson === "javascript" ? ["Что такое переменные","Как работают условия","Как описывать действия объектов"] : ["Как добавить объект на сцену","Как двигать и масштабировать его","Как менять цвет и форму"]) .map(step => <li key={step}>{step}</li>) }
+          </ol>
+        </div>
+        <button className="primary-btn full" onClick={() => { const lesson = selectedLesson; setSelectedLesson(null); setTab("studio"); if (lesson === "blocks") setLanguage("blocks"); if (lesson === "javascript") setLanguage("javascript"); }}>Перейти к практике</button>
+      </section>
+    </div>}
     {toast && <div className="toast"><Check size={16}/>{toast}</div>}
     {showAuth && <AuthModal onClose={() => setShowAuth(false)} onAuth={setUser}/>}
   </div>;
