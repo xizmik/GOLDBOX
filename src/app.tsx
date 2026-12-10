@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Editor from "@monaco-editor/react";
 import * as Blockly from "blockly";
+import "blockly/blocks";
 import { createScene, starterObjects, type SceneObject } from "./engine";
 import { starterJavaScript, starterLua, starterTypeScript } from "./scripting";
 import { login, publishProject, register, saveProject, supabase } from "./backend";
