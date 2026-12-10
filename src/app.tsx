@@ -15,7 +15,7 @@ type Tab = "studio" | "discover" | "learn" | "assets";
 type Language = "javascript" | "typescript" | "lua" | "blocks";
 type Project = { id: string; title: string; objects: SceneObject[] };
 
-Blockly.Blocks["goldbox_on_start"] = { init() { this.appendDummyInput().appendField("Когда игра запущена"); this.setNextStatement(true); this.setColour("#B58B3C"); } };
+Blockly.Blocks["goldbox_on_start"] = { init() { this.appendDummyInput().appendField("Когда игра запущена"); this.setNextStatement(true); this.setColour("#858585"); } };
 Blockly.Blocks["goldbox_move"] = { init() { this.appendDummyInput().appendField("Переместить объект на"); this.appendValueInput("X").setCheck("Number").appendField("X"); this.appendValueInput("Y").setCheck("Number").appendField("Y"); this.appendValueInput("Z").setCheck("Number").appendField("Z"); this.setPreviousStatement(true); this.setNextStatement(true); this.setColour("#777777"); } };
 Blockly.Blocks["goldbox_rotate"] = { init() { this.appendValueInput("DEG").setCheck("Number").appendField("Повернуть объект на"); this.appendDummyInput().appendField("градусов"); this.setPreviousStatement(true); this.setNextStatement(true); this.setColour("#777777"); } };
 Blockly.Blocks["goldbox_set_color"] = { init() { this.appendDummyInput().appendField("Установить цвет объекта: золото"); this.setPreviousStatement(true); this.setNextStatement(true); this.setColour("#777777"); } };
