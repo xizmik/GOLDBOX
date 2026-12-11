@@ -1,39 +1,174 @@
-# GOLDBOX
+# GoldBox
 
-GOLDBOX is an early browser-based creator platform: build 3D scenes, learn programming, and eventually publish playable projects.
+GoldBox — браузерная платформа для создания, программирования и публикации интерактивных 3D-игр. Проект вырос из прототипа редактора сцен в рабочую платформу: теперь в нём есть игровой персонаж от третьего лица, NPC с поведением и диалогами, полноценное визуальное программирование с исполнением в движке, физика Rapier и AI Game Creator.
 
-## Requirements
-- Node.js 20.19+ or 22.12+
-- A Supabase project (optional for local UI preview; required for accounts/cloud projects)
+## Что реализовано
 
-## Run locally
+**Редактор сцен**
+- Three.js-вьюпорт с камерой-орбитой, сеткой, светом, тенями и TransformControls (двигать/вращать/масштабировать).
+- Объекты: куб, сфера, цилиндр, конус, тор, платформа. Свойства: имя, форма, цвет, позиция, масштаб, вращение, физика (static/dynamic/none), масса, видимость.
+- Иерархия объектов, NPC и триггерных областей. Выбор кликом по сцене и в списке.
+- Сцена: фон, гравитация, свет, камера (1-е/3-е лицо), точка появления, триггерные области.
+- Импорт/экспорт проекта в JSON, локальные проекты, облачные проекты, резервные копии.
+- Monaco-редактор JavaScript / TypeScript / Lua и песочница выполнения (Web Worker для JS, fengari для Lua).
+
+**Игровой персонаж**
+- Отдельная игровая сущность с капсульным коллайдером, гравитацией, прыжком, бегом, коллизиями (Rapier KinematicCharacterController).
+- Камера от третьего лица с вращением/зумом и переключением на первое лицо (`V`).
+- Процедурные анимации ходьбы/бега/прыжка/взмаха.
+- Настройки скорости, прыжка, здоровья, точки появления.
+- Полноценная кастомизация внешности: тип тела, голова, лицо, причёска, цвет волос, одежда, обувь, аксессуары, цвета и масштаб. Реальная 3D-модель с предпросмотром (вращение/зум) и пресетами в localStorage.
+
+**NPC**
+- Создание, размещение, масштаб, поворот, копирование, удаление.
+- Внешность через тот же редактор персонажа.
+- Поведение: стоять, патрулировать по маршруту, следовать за игроком, охранять и поворачиваться к игроку.
+- Взаимодействие (`E`), дистанция взаимодействия, диалоги.
+- Редактор диалогов: реплики, варианты ответов, переходы, действия (сообщение, счётчик, переменная, звук, запуск диалога, завершение игры).
+
+**Визуальное программирование (Blockly)**
+- Категории: События, Управление, Игрок, NPC, Объекты, Физика, Интерфейс, Звук, Данные, Математика, Логика, Текст, Переменные, Функции.
+- Реальное исполнение: интерпретатор выполняет блоки в игровом мире (см. `src/game/blockInterpreter.ts`), а не только отображает их.
+- События: старт, клавиша, столкновение, взаимодействие, появление объекта, изменение переменной, вход/выход из области, сообщение, нажатие кнопки.
+- Условия, циклы с `break`, задержки, функции с параметрами, переменные, списки, счётчики.
+- Управление игроком, NPC, объектами, физикой, UI и звуком.
+- Перетаскивание, соединение, вложенность, копирование, undo/redo, зум, перемещение, поиск блоков, сохранение/загрузка схемы.
+
+**AI Game Creator**
+- Отдельная страница «Сделать через нейросеть»: описание игры, режимы «Новая игра» и «Изменить проект», этапы генерации, отмена, предпросмотр результата, открытие в редакторе.
+- Генерация возвращает типизированные действия (объекты, NPC, диалоги, триггеры, UI, Blockly XML, код), которые применяются к настоящему `GameProject`.
+- Перед изменениями создаётся резервная копия, результат сохраняется в черновик.
+- API-ключ хранится только на сервере (`server/ai.mjs`), поддерживается любой OpenAI-совместимый провайдер.
+- Демо-режим шаблонов (без нейросети) явно помечен и **не** ставит отметку AI.
+
+**Публикация**
+- Supabase-таблица `projects`, RLS, публичный список опубликованных игр, запуск опубликованной игры в браузере.
+- Отметка «Сделано с помощью нейросети» хранится в `data.aiGenerated` и в колонке `ai_generated`, переживает редактирование и повторную публикацию, отображается на карточке игры и на экране запуска.
+- Без Supabase публикация работает локально (в этом браузере) с честным предупреждением.
+
+## Требования
+- Node.js 20.19+ или 22.12+
+- Supabase (опционально, для аккаунтов, облака и общей публикации)
+- API-ключ OpenAI-совместимого провайдера (опционально, для AI Game Creator)
+
+## Быстрый старт
+
 ```bash
 npm install
 cp .env.example .env
 npm run dev
 ```
-Open the local URL printed by Vite.
 
-## Connect Supabase
-1. Create a project at https://supabase.com.
-2. In Project Settings → API, copy the Project URL and the publishable/anon key.
-3. Put them into `.env` as `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
-4. In Authentication → Providers → Email, turn off email confirmations for this username-only MVP.
-5. Open SQL Editor and run `supabase/schema.sql`.
-6. Restart Vite after changing `.env`.
+Открой URL, который выведет Vite (обычно http://localhost:5173).
 
-### Important about username-only accounts
-Supabase Auth natively supports email/password and phone-based sign-in, not arbitrary username/password. This MVP maps a username to an internal synthetic email alias. Email confirmation must be disabled. There is no password recovery without adding a real email address later. Never expose the Supabase `service_role` key in `.env` or frontend code; only the publishable/anon key belongs in the browser.
+Для AI нужен серверный процесс:
 
-## Current prototype scope
-- Responsive GOLDBOX shell and navigation
-- Three.js 3D viewport with primitive scene objects
-- Object hierarchy and editable position/color/name
-- Monaco code editor tabs for JavaScript, TypeScript and Lua
-- Starter visual-blocks panel
-- Basic asset shelf with primitive objects
-- Supabase auth wiring and project save/publish data calls
-- Local project save fallback
+```bash
+npm run server   # http://localhost:8787
+npm run dev      # Vite проксирует /api на 8787
+```
 
-## Not implemented yet
-This is the first foundation, not a finished Roblox competitor. Real Blockly workspace, safe isolated script runtime, physics simulation, drag-and-drop transform gizmos, custom model import/export, public game browser/play runtime, and full collaborative asset marketplace are next milestones. The code-run button intentionally does not execute arbitrary user code in the main page.
+Production-сборка и единый сервер:
+
+```bash
+npm run build
+npm start        # Express-less Node server: API + статика dist
+```
+
+## Подключение Supabase
+
+1. Создай проект на https://supabase.com.
+2. Project Settings → API: скопируй Project URL и publishable/anon key.
+3. Пропиши в `.env`:
+   ```env
+   VITE_SUPABASE_URL=https://xxxx.supabase.co
+   VITE_SUPABASE_ANON_KEY=...
+   ```
+4. Выполни в SQL Editor файл `supabase/schema.sql` (новые установки) или миграцию `supabase/migrations/002_ai_generated.sql` (существующие).
+5. Authentication → Providers → Email: для MVP можно отключить подтверждение почты.
+6. Перезапусти Vite.
+
+`service_role` ключ нельзя класть во frontend — используется только anon/publishable key.
+
+## Подключение AI
+
+Сервер читает переменные из `.env` / `.env.local`:
+
+```env
+OPENAI_API_KEY=sk-...
+AI_BASE_URL=https://api.openai.com/v1
+AI_MODEL=gpt-4o-mini
+AI_MAX_TOKENS=4000
+AI_TIMEOUT_MS=90000
+REQUIRE_AI_AUTH=false
+```
+
+- Подходит любой OpenAI-совместимый endpoint (OpenAI, OpenRouter, локальный Ollama и т.п.).
+- Ключ никогда не попадает в браузер: запросы идут на `POST /api/ai/generate`.
+- Есть rate limit (10 запросов/минуту на IP), ограничение размера тела запроса и валидация действий на сервере и клиенте.
+- `REQUIRE_AI_AUTH=true` включает обязательную проверку Supabase-сессии.
+- Если ключ не задан, страница AI честно сообщает об этом и предлагает демо-режим шаблонов (не нейросеть).
+
+## Архитектура
+
+```
+src/
+  app.tsx                 оболочка, навигация, сохранение, публикация
+  pages/
+    StudioPage.tsx        редактор: сцена, инспектор, Blockly, код
+    PlayPage.tsx          запуск игры, HUD, диалоги, пауза
+    AiCreatorPage.tsx     AI Game Creator
+    DiscoverPage.tsx      опубликованные игры
+    ProjectsModal.tsx     локальные/облачные проекты, резервные копии
+  components/
+    CharacterEditor.tsx   3D-предпросмотр и кастомизация
+    DialogueEditor.tsx    редактор диалогов
+    SettingsModal.tsx     настройки, статусы, аккаунт
+    AuthModal.tsx         вход/регистрация
+  game/
+    types.ts              модель GameProject v3
+    defaults.ts           значения по умолчанию, нормализация, миграции
+    character.ts          сборка 3D-персонажа и анимации
+    playRuntime.ts        игровой рантайм: Three.js + Rapier + NPC + UI + звук
+    blockInterpreter.ts   исполнение Blockly-схем в игровом мире
+    audio.ts              синтезированные звуки и музыка (WebAudio)
+    storage.ts            localStorage: проекты, черновики, копии, пресеты
+  blocks.ts               определения блоков, каталог, тулбокс
+  engine.ts               редактор сцены Three.js
+  runtime.ts              песочница JS/Lua
+  backend.ts              Supabase auth + проекты + публикация
+server/
+  index.mjs               HTTP-сервер: /api/health, /api/ai/generate, статика
+  ai.mjs                  провайдер, промпт, валидация действий
+tests/                    vitest: интерпретатор, проект, действия AI, шаблоны
+supabase/                 schema.sql + миграции
+```
+
+### Формат проекта
+
+`GameProject` (версия 3) хранит объекты, триггеры, настройки сцены, конфиг игрока и внешность, NPC, диалоги, Blockly-схему, код, UI, `aiGenerated`, историю AI-запросов и таймстемпы. `normalizeProject()` валидирует и мигрирует старые проекты (включая формат `{id,title,objects}`).
+
+## Управление в игре
+- `W A S D` / стрелки — движение
+- `Shift` — бег
+- `Space` — прыжок
+- `E` — взаимодействие с NPC
+- `V` — камера от 1-го / 3-го лица
+- `Esc` — пауза
+- Мышь: перетаскивание — поворот камеры, колесо — зум
+
+## Проверки
+
+```bash
+npm run build   # tsc -b && vite build
+npm test        # vitest (23 теста)
+```
+
+## Известные ограничения (честно)
+- NPC не используют физические коллайдеры: они двигаются по земле и не сталкиваются с геометрией.
+- JS/Lua-песочница управляет объектами сцены; игроком, NPC, UI и звуком управляют визуальные блоки. Lua синхронный, без `wait`.
+- Импорт внешних 3D-моделей (glTF) пока не реализован; импорт проекта — JSON GoldBox.
+- Звуки синтезируются WebAudio, без загрузки аудиофайлов.
+- AI требует внешнего API-ключа; без него доступен только демо-режим шаблонов.
+- Игра однопользовательская; сетевой мультиплеер не реализован.
+- Supabase и AI-сервер нужно настроить отдельно; без них аккаунты, облако и общая публикация недоступны.
