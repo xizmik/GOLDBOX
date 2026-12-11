@@ -1,4 +1,4 @@
-import type { SceneObject } from "./engine";
+import type { SceneObject, SceneObjectType } from "./game/types";
 
 export type RuntimeLanguage = "javascript" | "lua";
 
@@ -7,7 +7,16 @@ export type RuntimeCommand =
   | { type: "rotate"; id: string; axis: 0 | 1 | 2; radians: number }
   | { type: "scale"; id: string; factor: number }
   | { type: "setColor"; id: string; color: string }
-  | { type: "create"; objectType: SceneObject["type"]; name?: string; position?: [number, number, number]; color?: string; scale?: [number, number, number]; requestId: number }
+  | {
+      type: "create";
+      id: string;
+      objectType: SceneObjectType;
+      name?: string;
+      position?: [number, number, number];
+      color?: string;
+      scale?: [number, number, number];
+      requestId: number;
+    }
   | { type: "remove"; id: string }
   | { type: "log"; message: string };
 
@@ -37,8 +46,7 @@ function buildWorkerSource(): string {
     let selectedId = "";
 
     function respond(command) { self.postMessage({ kind: "command", command }); }
-
-    function find(name) {
+    function findObject(name) {
       return objects.find(function (o) { return o.name === name || o.id === name; }) || null;
     }
 
@@ -60,21 +68,37 @@ function buildWorkerSource(): string {
           respond({ type: "rotate", id: obj.id, axis: idx, radians: rad });
         },
         scale: function (factor) { respond({ type: "scale", id: obj.id, factor: Number(factor) || 1 }); },
-        setColor: function (color) { respond({ type: "setColor", id: obj.id, color: String(color) }); },
-        remove: function () { respond({ type: "remove", id: obj.id }); }
+        setColor: function (color) { obj.color = String(color); respond({ type: "setColor", id: obj.id, color: String(color) }); },
+        remove: function () {
+          objects = objects.filter(function (o) { return o.id !== obj.id; });
+          respond({ type: "remove", id: obj.id });
+        }
       };
     }
 
     var goldbox = {
-      get selected() { return makeTarget(find(selectedId)); },
+      get selected() { return makeTarget(findObject(selectedId)); },
       get objects() { return objects.map(makeTarget); },
-      find: function (name) { return makeTarget(find(name)); },
+      find: function (name) { return makeTarget(findObject(name)); },
       log: function (message) { respond({ type: "log", message: String(message) }); },
       create: function (type, options) {
         type = type || "box"; options = options || {};
-        var requestId = ++requestCounter;
-        respond({ type: "create", objectType: type, name: options.name, position: options.position, color: options.color, scale: options.scale, requestId: requestId });
-        return null;
+        var id = "obj-" + (++requestCounter) + "-" + Date.now().toString(36);
+        var obj = {
+          id: id,
+          type: type,
+          name: options.name || (type + " " + requestCounter),
+          position: options.position || [0, 0.5, 0],
+          rotation: [0, 0, 0],
+          scale: options.scale || [1, 1, 1],
+          color: options.color || "#b58b3c"
+        };
+        objects.push(obj);
+        respond({
+          type: "create", id: id, objectType: type, name: obj.name,
+          position: obj.position, color: obj.color, scale: obj.scale, requestId: requestCounter
+        });
+        return makeTarget(obj);
       }
     };
 
@@ -146,67 +170,112 @@ export async function runLua(options: RunOptions): Promise<RunHandle> {
   const L = lauxlib.luaL_newstate();
   lualib.luaL_openlibs(L);
 
+  const runtimeObjects: SceneObject[] = objects.map((object) => ({ ...object }));
+  const emit = (command: RuntimeCommand) => callbacks.onCommand(command);
+  let requestCounter = 0;
+
   lua.lua_pushcfunction(L, (state: any) => {
-    const n = lua.lua_gettop(state);
+    const count = lua.lua_gettop(state);
     const parts: string[] = [];
-    for (let i = 1; i <= n; i++) {
-      const str = lua.lua_tostring(state, i);
+    for (let index = 1; index <= count; index++) {
+      const str = lua.lua_tostring(state, index);
       parts.push(str ? to_jsstring(str) : "");
     }
-    callbacks.onCommand({ type: "log", message: parts.join(" ") });
+    emit({ type: "log", message: parts.join(" ") });
     return 0;
   });
   lua.lua_setglobal(L, to_luastring("print"));
 
-  const emit = (c: RuntimeCommand) => callbacks.onCommand(c);
-
-  lua.lua_newtable(L);
-
-  lua.lua_pushcfunction(L, (state: any) => {
-    const name = lua.lua_tostring(state, 1);
-    const target = name ? objects.find((o) => o.name === to_jsstring(name) || o.id === to_jsstring(name)) : null;
-    if (!target) { lua.lua_pushnil(state); return 1; }
+  const pushTarget = (state: any, target: SceneObject) => {
     lua.lua_newtable(state);
     lua.lua_pushstring(state, to_luastring(target.id)); lua.lua_setfield(state, -2, to_luastring("id"));
     lua.lua_pushstring(state, to_luastring(target.name)); lua.lua_setfield(state, -2, to_luastring("name"));
     lua.lua_pushstring(state, to_luastring(target.color)); lua.lua_setfield(state, -2, to_luastring("color"));
     lua.lua_pushcfunction(state, (s: any) => {
-      emit({ type: "move", id: target.id, dx: lua.lua_tonumber(s, 1) || 0, dy: lua.lua_tonumber(s, 2) || 0, dz: lua.lua_tonumber(s, 3) || 0 });
+      const dx = lua.lua_tonumber(s, 1) || 0;
+      const dy = lua.lua_tonumber(s, 2) || 0;
+      const dz = lua.lua_tonumber(s, 3) || 0;
+      target.position = [target.position[0] + dx, target.position[1] + dy, target.position[2] + dz];
+      emit({ type: "move", id: target.id, dx, dy, dz });
       return 0;
     });
     lua.lua_setfield(state, -2, to_luastring("move"));
     lua.lua_pushcfunction(state, (s: any) => {
-      const axis = lua.lua_tointeger(s, 1);
-      const idx = axis === 1 ? 1 : axis === 2 ? 2 : 0;
-      emit({ type: "rotate", id: target.id, axis: idx as 0 | 1 | 2, radians: ((lua.lua_tonumber(s, 2) || 0) * Math.PI) / 180 });
+      const axis = Math.max(0, Math.min(2, Math.round(lua.lua_tonumber(s, 1) || 0))) as 0 | 1 | 2;
+      emit({ type: "rotate", id: target.id, axis, radians: ((lua.lua_tonumber(s, 2) || 0) * Math.PI) / 180 });
       return 0;
     });
     lua.lua_setfield(state, -2, to_luastring("rotate"));
-    lua.lua_pushcfunction(state, (s: any) => { emit({ type: "scale", id: target.id, factor: lua.lua_tonumber(s, 1) || 1 }); return 0; });
+    lua.lua_pushcfunction(state, (s: any) => {
+      const factor = lua.lua_tonumber(s, 1) || 1;
+      target.scale = target.scale.map((value) => value * factor) as [number, number, number];
+      emit({ type: "scale", id: target.id, factor });
+      return 0;
+    });
     lua.lua_setfield(state, -2, to_luastring("scale"));
     lua.lua_pushcfunction(state, (s: any) => {
       const color = lua.lua_tostring(s, 1);
-      if (color) emit({ type: "setColor", id: target.id, color: to_jsstring(color) });
+      if (color) {
+        target.color = to_jsstring(color);
+        emit({ type: "setColor", id: target.id, color: target.color });
+      }
       return 0;
     });
     lua.lua_setfield(state, -2, to_luastring("setColor"));
-    lua.lua_pushcfunction(state, () => { emit({ type: "remove", id: target.id }); return 0; });
+    lua.lua_pushcfunction(state, () => {
+      const index = runtimeObjects.findIndex((object) => object.id === target.id);
+      if (index >= 0) runtimeObjects.splice(index, 1);
+      emit({ type: "remove", id: target.id });
+      return 0;
+    });
     lua.lua_setfield(state, -2, to_luastring("remove"));
+  };
+
+  lua.lua_newtable(L);
+
+  lua.lua_pushcfunction(L, (state: any) => {
+    const name = lua.lua_tostring(state, 1);
+    const target = name ? runtimeObjects.find((object) => object.name === to_jsstring(name) || object.id === to_jsstring(name)) : null;
+    if (!target) { lua.lua_pushnil(state); return 1; }
+    pushTarget(state, target);
     return 1;
   });
   lua.lua_setfield(L, -2, to_luastring("find"));
 
-  lua.lua_pushcfunction(L, (_s: any) => {
-    const msg = lua.lua_tostring(_s, 1);
-    if (msg) emit({ type: "log", message: to_jsstring(msg) });
+  lua.lua_pushcfunction(L, (state: any) => {
+    const message = lua.lua_tostring(state, 1);
+    if (message) emit({ type: "log", message: to_jsstring(message) });
     return 0;
   });
   lua.lua_setfield(L, -2, to_luastring("log"));
 
   lua.lua_pushcfunction(L, (state: any) => {
-    const typeName = lua.lua_tostring(state, 1);
-    emit({ type: "create", objectType: (typeName ? to_jsstring(typeName) : "box") as SceneObject["type"], requestId: Math.floor(Math.random() * 1e9) });
-    lua.lua_pushnil(state);
+    const typeRaw = lua.lua_tostring(state, 1);
+    const nameRaw = lua.lua_tostring(state, 2);
+    const type = (typeRaw ? to_jsstring(typeRaw) : "box") as SceneObjectType;
+    const id = `obj-lua-${++requestCounter}`;
+    const name = nameRaw ? to_jsstring(nameRaw) : `${type} ${requestCounter}`;
+    const target: SceneObject = {
+      id,
+      type,
+      name,
+      position: [lua.lua_tonumber(state, 3) || 0, lua.lua_tonumber(state, 4) || 0.5, lua.lua_tonumber(state, 5) || 0],
+      rotation: [0, 0, 0],
+      scale: [1, 1, 1],
+      color: "#b58b3c"
+    };
+    runtimeObjects.push(target);
+    emit({
+      type: "create",
+      id,
+      objectType: type,
+      name,
+      position: target.position,
+      color: target.color,
+      scale: target.scale,
+      requestId: requestCounter
+    });
+    pushTarget(state, target);
     return 1;
   });
   lua.lua_setfield(L, -2, to_luastring("create"));

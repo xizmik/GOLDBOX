@@ -13,9 +13,15 @@ create table if not exists public.projects (
   title text not null default 'Untitled',
   data jsonb not null default '{}'::jsonb,
   is_published boolean not null default false,
+  ai_generated boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Migration for existing installations:
+alter table public.projects add column if not exists ai_generated boolean not null default false;
+
+create index if not exists projects_published_idx on public.projects (is_published, updated_at desc);
 
 alter table public.profiles enable row level security;
 alter table public.projects enable row level security;
@@ -64,10 +70,35 @@ create trigger on_auth_user_created
 after insert on auth.users
 for each row execute procedure public.handle_new_user();
 
--- Storage bucket for public game thumbnails and asset files.
+-- Storage buckets for public game thumbnails and asset files.
+-- The legacy "mavora-assets" bucket is kept for backwards compatibility.
+insert into storage.buckets (id, name, public)
+values ('goldbox-assets', 'goldbox-assets', true)
+on conflict (id) do nothing;
+
 insert into storage.buckets (id, name, public)
 values ('mavora-assets', 'mavora-assets', true)
 on conflict (id) do nothing;
+
+create policy "Public can view GoldBox assets"
+on storage.objects for select
+using (bucket_id = 'goldbox-assets');
+
+create policy "Authenticated users can upload GoldBox assets"
+on storage.objects for insert
+to authenticated
+with check (bucket_id = 'goldbox-assets' and (storage.foldername(name))[1] = auth.uid()::text);
+
+create policy "Users can update their own GoldBox assets"
+on storage.objects for update
+to authenticated
+using (bucket_id = 'goldbox-assets' and (storage.foldername(name))[1] = auth.uid()::text)
+with check (bucket_id = 'goldbox-assets' and (storage.foldername(name))[1] = auth.uid()::text);
+
+create policy "Users can delete their own GoldBox assets"
+on storage.objects for delete
+to authenticated
+using (bucket_id = 'goldbox-assets' and (storage.foldername(name))[1] = auth.uid()::text);
 
 create policy "Public can view MAVORA assets"
 on storage.objects for select
